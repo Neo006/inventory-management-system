@@ -1,0 +1,1426 @@
+# Inventory Management System
+## API Specification Document
+
+**Version:** 1.0  
+**Status:** Draft  
+**API Prefix:** `/api/v1`  
+**Architecture:** REST API  
+**Data Format:** JSON
+
+---
+
+# 1. API Overview
+
+## 1.1 Purpose
+
+This document defines the REST API contract for the Inventory Management System.
+
+It describes:
+
+- API endpoints.
+- HTTP methods.
+- Request parameters.
+- Request bodies.
+- Response formats.
+- Authentication requirements.
+- Authorization requirements.
+- Validation rules.
+- Error handling.
+- Pagination and filtering.
+
+The API is consumed by the React frontend and implemented by the Express backend.
+
+## 1.2 Base URL
+
+Development:
+
+`http://localhost:5000/api/v1`
+
+Production:
+
+`https://your-domain.com/api/v1`
+
+## 1.3 General Conventions
+
+- All request and response bodies use JSON unless otherwise specified.
+- All timestamps use ISO 8601 format in UTC.
+- All identifiers use UUID.
+- Monetary values are represented as decimal strings in JSON to preserve precision.
+- Quantities are positive integers in stock operation requests.
+- API endpoints must validate all incoming data.
+- Protected endpoints require authentication.
+- Role-based authorization is enforced by the backend.
+
+## 1.4 HTTP Methods
+
+| Method | Purpose |
+|---|---|
+| GET | Retrieve resources |
+| POST | Create resources or execute operations |
+| PATCH | Partially update resources |
+| DELETE | Delete or soft-delete resources |
+
+---
+
+# 2. Standard Response Format
+
+## 2.1 Success Response
+
+```json
+{
+  "success": true,
+  "data": {}
+}
+```
+
+## 2.2 Paginated Response
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 100,
+      "totalPages": 5
+    }
+  }
+}
+```
+
+## 2.3 Error Response
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "Invalid request data.",
+    "details": []
+  }
+}
+```
+
+The `details` field is optional and may contain field-specific validation errors.
+
+## 2.4 Common Error Codes
+
+| Code | HTTP Status | Description |
+|---|---:|---|
+| VALIDATION_ERROR | 400 | Invalid request data |
+| UNAUTHORIZED | 401 | Authentication required or invalid |
+| FORBIDDEN | 403 | Insufficient permissions |
+| RESOURCE_NOT_FOUND | 404 | Resource does not exist |
+| DUPLICATE_RESOURCE | 409 | Unique constraint conflict |
+| INSUFFICIENT_STOCK | 409 | Not enough inventory |
+| INVALID_OPERATION | 409 | Operation violates business rules |
+| RESOURCE_IN_USE | 409 | Resource cannot be deleted while referenced |
+| ACCOUNT_INACTIVE | 403 | User account is inactive |
+| INTERNAL_SERVER_ERROR | 500 | Unexpected server error |
+
+---
+
+# 3. Authentication
+
+Authentication uses short-lived JWT access tokens and refresh tokens stored in HttpOnly cookies.
+
+## 3.1 POST /auth/login
+
+Authenticates a user.
+
+**Access:** Public
+
+Request:
+
+```json
+{
+  "email": "admin@example.com",
+  "password": "Password123!"
+}
+```
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "uuid",
+      "firstName": "Admin",
+      "lastName": "User",
+      "email": "admin@example.com",
+      "role": "ADMIN",
+      "status": "ACTIVE"
+    },
+    "accessToken": "jwt-access-token"
+  }
+}
+```
+
+The server must set the refresh token using an HttpOnly cookie.
+
+Rules:
+
+- Email and password are required.
+- Inactive users cannot log in.
+- Invalid credentials return `401 UNAUTHORIZED`.
+- Password hashes must never be returned.
+
+## 3.2 POST /auth/refresh
+
+Generates a new access token and rotates the refresh token.
+
+**Access:** Refresh token cookie required.
+
+Request body: None.
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "accessToken": "new-jwt-access-token"
+  }
+}
+```
+
+The server must:
+
+- Validate the refresh token.
+- Check its expiration and revocation status.
+- Verify the associated user is ACTIVE.
+- Revoke the previous refresh token.
+- Create a replacement refresh token.
+- Set the replacement token in the HttpOnly cookie.
+
+Invalid or revoked refresh tokens return `401 UNAUTHORIZED`.
+
+## 3.3 POST /auth/logout
+
+Logs out the current user.
+
+**Access:** Authenticated
+
+Request body: None.
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Logged out successfully."
+  }
+}
+```
+
+The server must revoke the current refresh session and clear the refresh token cookie.
+
+## 3.4 GET /auth/me
+
+Returns the authenticated user's current information.
+
+**Access:** Authenticated
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "firstName": "Admin",
+    "lastName": "User",
+    "email": "admin@example.com",
+    "role": "ADMIN",
+    "status": "ACTIVE"
+  }
+}
+```
+
+---
+
+# 4. Dashboard
+
+All dashboard endpoints require authentication.
+
+## 4.1 GET /dashboard/overview
+
+Returns the main dashboard statistics.
+
+**Access:** Admin, Manager, Employee
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "totalProducts": 150,
+    "totalStockQuantity": 2450,
+    "lowStockProducts": 12,
+    "outOfStockProducts": 5,
+    "totalInventoryCostValue": "1250000.00"
+  }
+}
+```
+
+Calculation rules:
+
+- Total Products counts ACTIVE products.
+- Total Stock Quantity sums balances of ACTIVE products.
+- Low Stock counts products with quantity greater than zero and less than or equal to minimum_stock.
+- Out of Stock counts ACTIVE products with quantity equal to zero.
+- Total Inventory Cost Value sums cost_price multiplied by current quantity for ACTIVE products.
+
+## 4.2 GET /dashboard/low-stock
+
+Returns products that have low inventory.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| page | integer | No | Page number, default 1 |
+| limit | integer | No | Items per page, default 20 |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "name": "Wireless Mouse",
+        "sku": "WM-001",
+        "quantity": 5,
+        "minimumStock": 10
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+## 4.3 GET /dashboard/recent-movements
+
+Returns recent stock movements.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| limit | integer | No | Number of records, default 10 |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "uuid",
+      "product": {
+        "id": "uuid",
+        "name": "Wireless Mouse",
+        "sku": "WM-001"
+      },
+      "type": "IN",
+      "quantity": 20,
+      "reason": "PURCHASE",
+      "createdAt": "2026-12-01T10:30:00.000Z",
+      "user": {
+        "id": "uuid",
+        "firstName": "John",
+        "lastName": "Smith"
+      }
+    }
+  ]
+}
+```
+
+## 4.4 GET /dashboard/stock-statistics
+
+Returns inventory statistics grouped by movement type.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| from | ISO date | No | Start date |
+| to | ISO date | No | End date |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "stockIn": 250,
+    "stockOut": 180,
+    "period": {
+      "from": "2026-11-01",
+      "to": "2026-11-30"
+    }
+  }
+}
+```
+
+If dates are omitted, the server uses the current calendar month.
+
+---
+
+# 5. Products
+
+## 5.1 GET /products
+
+Returns a paginated product list.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| page | integer | No | Page number, default 1 |
+| limit | integer | No | Items per page, default 20 |
+| search | string | No | Search by product name or SKU |
+| categoryId | UUID | No | Filter by category |
+| supplierId | UUID | No | Filter by supplier |
+| status | string | No | ACTIVE or INACTIVE |
+| sortBy | string | No | name, sku, costPrice, sellingPrice, createdAt |
+| sortOrder | string | No | asc or desc |
+
+Soft-deleted products are excluded from normal lists.
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "name": "Wireless Mouse",
+        "sku": "WM-001",
+        "description": "Wireless optical mouse",
+        "category": {
+          "id": "uuid",
+          "name": "Electronics"
+        },
+        "supplier": {
+          "id": "uuid",
+          "name": "ABC Supplies"
+        },
+        "costPrice": "5000.00",
+        "sellingPrice": "7500.00",
+        "minimumStock": 10,
+        "status": "ACTIVE",
+        "quantity": 25,
+        "createdAt": "2026-12-01T10:30:00.000Z",
+        "updatedAt": "2026-12-01T10:30:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+## 5.2 GET /products/:id
+
+Returns a single product.
+
+**Access:** Admin, Manager, Employee
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "name": "Wireless Mouse",
+    "sku": "WM-001",
+    "description": "Wireless optical mouse",
+    "category": {
+      "id": "uuid",
+      "name": "Electronics"
+    },
+    "supplier": null,
+    "costPrice": "5000.00",
+    "sellingPrice": "7500.00",
+    "minimumStock": 10,
+    "status": "ACTIVE",
+    "quantity": 25,
+    "createdAt": "2026-12-01T10:30:00.000Z",
+    "updatedAt": "2026-12-01T10:30:00.000Z"
+  }
+}
+```
+
+## 5.3 POST /products
+
+Creates a product.
+
+**Access:** Admin, Manager
+
+Request:
+
+```json
+{
+  "name": "Wireless Mouse",
+  "sku": "WM-001",
+  "description": "Wireless optical mouse",
+  "categoryId": "uuid",
+  "supplierId": "uuid",
+  "costPrice": "5000.00",
+  "sellingPrice": "7500.00",
+  "minimumStock": 10
+}
+```
+
+Response: `201 Created`
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "name": "Wireless Mouse",
+    "sku": "WM-001",
+    "status": "ACTIVE",
+    "quantity": 0
+  }
+}
+```
+
+Rules:
+
+- SKU must be unique.
+- Category must exist and be ACTIVE.
+- Supplier, if provided, must exist and be ACTIVE.
+- Prices cannot be negative.
+- Minimum stock cannot be negative.
+- Inventory balance must be created with quantity zero.
+- Product and inventory balance creation must be transactional.
+
+## 5.4 PATCH /products/:id
+
+Updates product information.
+
+**Access:** Admin, Manager
+
+Request:
+
+```json
+{
+  "name": "Wireless Mouse Pro",
+  "sellingPrice": "8500.00",
+  "minimumStock": 15
+}
+```
+
+All fields are optional, but at least one field must be provided.
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "name": "Wireless Mouse Pro",
+    "sku": "WM-001",
+    "sellingPrice": "8500.00",
+    "minimumStock": 15,
+    "status": "ACTIVE"
+  }
+}
+```
+
+Rules:
+
+- Product must exist and not be soft-deleted.
+- Updated category must be ACTIVE.
+- Updated supplier must be ACTIVE.
+- Inventory quantity cannot be changed through this endpoint.
+
+## 5.5 DELETE /products/:id
+
+Soft-deletes a product.
+
+**Access:** Admin, Manager
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "status": "DELETED",
+    "deletedAt": "2026-12-01T10:30:00.000Z"
+  }
+}
+```
+
+The product record, inventory balance, and movement history must remain in the database.
+
+---
+
+# 6. Categories
+
+## 6.1 GET /categories
+
+Returns categories.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required |
+|---|---|---|
+| page | integer | No |
+| limit | integer | No |
+| search | string | No |
+| status | ACTIVE or INACTIVE | No |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "name": "Electronics",
+        "description": "Electronic products",
+        "status": "ACTIVE",
+        "productCount": 15
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+## 6.2 GET /categories/:id
+
+Returns one category.
+
+**Access:** Admin, Manager, Employee
+
+Response: `200 OK`
+
+## 6.3 POST /categories
+
+Creates a category.
+
+**Access:** Admin, Manager
+
+Request:
+
+```json
+{
+  "name": "Electronics",
+  "description": "Electronic products"
+}
+```
+
+Response: `201 Created`
+
+## 6.4 PATCH /categories/:id
+
+Updates category information or status.
+
+**Access:** Admin, Manager
+
+Request:
+
+```json
+{
+  "name": "Consumer Electronics",
+  "description": "Consumer electronic products"
+}
+```
+
+To deactivate or reactivate:
+
+```json
+{
+  "status": "INACTIVE"
+}
+```
+
+Response: `200 OK`
+
+Inactive categories cannot be assigned to new or updated products.
+
+## 6.5 DELETE /categories/:id
+
+Physically deletes a category.
+
+**Access:** Admin only
+
+Rules:
+
+- Category must exist.
+- Category must not be referenced by any products.
+- If products reference the category, return `409 RESOURCE_IN_USE`.
+- No cascading deletion is allowed.
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Category deleted successfully."
+  }
+}
+```
+
+---
+
+# 7. Suppliers
+
+## 7.1 GET /suppliers
+
+Returns suppliers.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required |
+|---|---|---|
+| page | integer | No |
+| limit | integer | No |
+| search | string | No |
+| status | ACTIVE or INACTIVE | No |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "name": "ABC Supplies",
+        "contactPerson": "John Smith",
+        "email": "contact@example.com",
+        "phone": "+37400000000",
+        "address": "Yerevan, Armenia",
+        "description": "Electronics supplier",
+        "status": "ACTIVE",
+        "productCount": 10
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+## 7.2 GET /suppliers/:id
+
+Returns one supplier.
+
+**Access:** Admin, Manager, Employee
+
+## 7.3 POST /suppliers
+
+Creates a supplier.
+
+**Access:** Admin, Manager
+
+Request:
+
+```json
+{
+  "name": "ABC Supplies",
+  "contactPerson": "John Smith",
+  "email": "contact@example.com",
+  "phone": "+37400000000",
+  "address": "Yerevan, Armenia",
+  "description": "Electronics supplier"
+}
+```
+
+Response: `201 Created`
+
+## 7.4 PATCH /suppliers/:id
+
+Updates supplier information or status.
+
+**Access:** Admin, Manager
+
+Request:
+
+```json
+{
+  "name": "ABC Electronics",
+  "phone": "+37400000001"
+}
+```
+
+To deactivate or reactivate:
+
+```json
+{
+  "status": "INACTIVE"
+}
+```
+
+Inactive suppliers cannot be assigned to new or updated products or used in new Stock In operations.
+
+## 7.5 DELETE /suppliers/:id
+
+Physically deletes a supplier.
+
+**Access:** Admin only
+
+Rules:
+
+- Supplier must exist.
+- Supplier must not be referenced by products.
+- Supplier must not be referenced by stock movements.
+- If references exist, return `409 RESOURCE_IN_USE`.
+- No cascading deletion is allowed.
+
+---
+
+# 8. Stock Operations
+
+Stock operations change inventory quantities and create immutable history records.
+
+All stock operations must be transactional.
+
+## 8.1 POST /stock/in
+
+Adds inventory.
+
+**Access:** Admin, Manager, Employee
+
+Request:
+
+```json
+{
+  "productId": "uuid",
+  "quantity": 20,
+  "reason": "PURCHASE",
+  "supplierId": "uuid",
+  "reference": "INV-2026-001",
+  "notes": "Initial delivery"
+}
+```
+
+Response: `201 Created`
+
+```json
+{
+  "success": true,
+  "data": {
+    "movement": {
+      "id": "uuid",
+      "productId": "uuid",
+      "type": "IN",
+      "quantity": 20,
+      "previousStock": 0,
+      "newStock": 20,
+      "reason": "PURCHASE",
+      "createdAt": "2026-12-01T10:30:00.000Z"
+    },
+    "balance": {
+      "productId": "uuid",
+      "quantity": 20
+    }
+  }
+}
+```
+
+Allowed reasons:
+
+- PURCHASE
+- CUSTOMER_RETURN
+- INITIAL_STOCK
+- MANUAL_ADDITION
+- OTHER
+
+Rules:
+
+- Product must be ACTIVE.
+- Quantity must be a positive integer.
+- Supplier, if provided, must be ACTIVE.
+- Previous and new balances must be recorded.
+- Balance update and movement creation must happen in one transaction.
+
+## 8.2 POST /stock/out
+
+Removes inventory.
+
+**Access:** Admin, Manager, Employee
+
+Request:
+
+```json
+{
+  "productId": "uuid",
+  "quantity": 5,
+  "reason": "DAMAGED",
+  "reference": "OUT-2026-001",
+  "notes": "Damaged packaging"
+}
+```
+
+Response: `201 Created`
+
+```json
+{
+  "success": true,
+  "data": {
+    "movement": {
+      "id": "uuid",
+      "productId": "uuid",
+      "type": "OUT",
+      "quantity": 5,
+      "previousStock": 20,
+      "newStock": 15,
+      "reason": "DAMAGED",
+      "createdAt": "2026-12-01T11:00:00.000Z"
+    },
+    "balance": {
+      "productId": "uuid",
+      "quantity": 15
+    }
+  }
+}
+```
+
+Allowed reasons:
+
+- DAMAGED
+- EXPIRED
+- LOST
+- INTERNAL_USE
+- OTHER
+
+Rules:
+
+- Product must be ACTIVE.
+- Quantity must be a positive integer.
+- Requested quantity cannot exceed available stock.
+- Stock cannot become negative.
+- Balance update and movement creation must happen in one transaction.
+
+Insufficient stock response:
+
+`409 Conflict`
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "INSUFFICIENT_STOCK",
+    "message": "Insufficient stock for this operation."
+  }
+}
+```
+
+---
+
+# 9. Stock History
+
+## 9.1 GET /stock/history
+
+Returns stock movement history.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| page | integer | No | Page number |
+| limit | integer | No | Items per page |
+| productId | UUID | No | Filter by product |
+| userId | UUID | No | Filter by user |
+| type | IN or OUT | No | Movement type |
+| reason | string | No | Movement reason |
+| from | ISO date | No | Start date |
+| to | ISO date | No | End date |
+| search | string | No | Search by product name or SKU |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "product": {
+          "id": "uuid",
+          "name": "Wireless Mouse",
+          "sku": "WM-001"
+        },
+        "user": {
+          "id": "uuid",
+          "firstName": "John",
+          "lastName": "Smith"
+        },
+        "type": "IN",
+        "quantity": 20,
+        "previousStock": 0,
+        "newStock": 20,
+        "reason": "PURCHASE",
+        "supplier": {
+          "id": "uuid",
+          "name": "ABC Supplies"
+        },
+        "reference": "INV-2026-001",
+        "notes": "Initial delivery",
+        "correctsMovementId": null,
+        "createdAt": "2026-12-01T10:30:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+History must be ordered by creation timestamp descending by default.
+
+## 9.2 GET /stock/history/:id
+
+Returns one stock movement, including its correction relationship where applicable.
+
+**Access:** Admin, Manager, Employee
+
+Response: `200 OK`
+
+---
+
+# 10. Inventory Balances
+
+## 10.1 GET /stock/balances
+
+Returns current inventory balances.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters:
+
+| Parameter | Type | Required |
+|---|---|---|
+| page | integer | No |
+| limit | integer | No |
+| productId | UUID | No |
+| categoryId | UUID | No |
+| search | string | No |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "productId": "uuid",
+        "productName": "Wireless Mouse",
+        "sku": "WM-001",
+        "quantity": 25,
+        "minimumStock": 10,
+        "updatedAt": "2026-12-01T10:30:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+Normal balance listings exclude soft-deleted products.
+
+---
+
+# 11. Stock Movement Corrections
+
+Corrections are implemented as compensating stock movements.
+
+The original movement must never be modified or deleted.
+
+## 11.1 POST /stock/history/:id/correction
+
+Creates a corrective movement for an existing movement.
+
+**Access:** Admin only
+
+Request:
+
+```json
+{
+  "reason": "OTHER",
+  "notes": "Correction of an incorrectly recorded stock operation"
+}
+```
+
+The correction quantity is derived from the original movement.
+
+The correction direction is opposite to the original movement:
+
+- Original IN → corrective OUT.
+- Original OUT → corrective IN.
+
+Response: `201 Created`
+
+```json
+{
+  "success": true,
+  "data": {
+    "movement": {
+      "id": "uuid",
+      "productId": "uuid",
+      "type": "OUT",
+      "quantity": 20,
+      "previousStock": 20,
+      "newStock": 0,
+      "reason": "OTHER",
+      "correctsMovementId": "original-movement-uuid",
+      "createdAt": "2026-12-01T12:00:00.000Z"
+    }
+  }
+}
+```
+
+Rules:
+
+- Original movement must exist.
+- Original movement must not already have a correction.
+- A movement cannot correct itself.
+- Corrective movements cannot create negative inventory.
+- Correction and balance update must occur in one transaction.
+- Original movement remains unchanged.
+
+If a correction would produce a negative balance, the operation must fail with `409 INSUFFICIENT_STOCK`.
+
+---
+
+# 12. User Management
+
+Only Admin can create users and manage their roles.
+
+All user management endpoints require authentication.
+
+## 12.1 GET /users
+
+Returns a paginated list of users.
+
+**Access:** Admin
+
+Query parameters:
+
+| Parameter | Type | Required |
+|---|---|---|
+| page | integer | No |
+| limit | integer | No |
+| search | string | No |
+| role | ADMIN, MANAGER, EMPLOYEE | No |
+| status | ACTIVE, INACTIVE | No |
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "items": [
+      {
+        "id": "uuid",
+        "firstName": "John",
+        "lastName": "Smith",
+        "email": "john@example.com",
+        "role": "MANAGER",
+        "status": "ACTIVE",
+        "createdAt": "2026-12-01T10:30:00.000Z"
+      }
+    ],
+    "pagination": {
+      "page": 1,
+      "limit": 20,
+      "totalItems": 1,
+      "totalPages": 1
+    }
+  }
+}
+```
+
+Password hashes and refresh token data must never be included.
+
+## 12.2 GET /users/:id
+
+Returns one user.
+
+**Access:** Admin
+
+## 12.3 POST /users
+
+Creates a new user.
+
+**Access:** Admin
+
+Request:
+
+```json
+{
+  "firstName": "John",
+  "lastName": "Smith",
+  "email": "john@example.com",
+  "password": "Password123!",
+  "role": "EMPLOYEE"
+}
+```
+
+Response: `201 Created`
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "firstName": "John",
+    "lastName": "Smith",
+    "email": "john@example.com",
+    "role": "EMPLOYEE",
+    "status": "ACTIVE"
+  }
+}
+```
+
+Rules:
+
+- Email must be unique.
+- Password must meet security requirements.
+- Password must be hashed before storage.
+- Public registration is not supported.
+
+## 12.4 PATCH /users/:id
+
+Updates user information.
+
+**Access:** Admin
+
+Request:
+
+```json
+{
+  "firstName": "Jonathan",
+  "lastName": "Smith",
+  "email": "jonathan@example.com"
+}
+```
+
+Response: `200 OK`
+
+## 12.5 PATCH /users/:id/role
+
+Changes a user's role.
+
+**Access:** Admin
+
+Request:
+
+```json
+{
+  "role": "MANAGER"
+}
+```
+
+Response: `200 OK`
+
+The new role must apply to subsequent protected requests.
+
+## 12.6 PATCH /users/:id/status
+
+Activates or deactivates a user.
+
+**Access:** Admin
+
+Request:
+
+```json
+{
+  "status": "INACTIVE"
+}
+```
+
+Response: `200 OK`
+
+Rules:
+
+- Deactivated users cannot access protected functionality.
+- All active refresh sessions must be revoked when a user is deactivated.
+- The last active Admin cannot be deactivated.
+- The backend must verify this rule transactionally to prevent concurrent changes from leaving the system without an active Admin.
+
+---
+
+# 13. Endpoint Summary
+
+| Method | Endpoint | Access |
+|---|---|---|
+| POST | /auth/login | Public |
+| POST | /auth/refresh | Refresh cookie |
+| POST | /auth/logout | Authenticated |
+| GET | /auth/me | Authenticated |
+| GET | /dashboard/overview | All roles |
+| GET | /dashboard/low-stock | All roles |
+| GET | /dashboard/recent-movements | All roles |
+| GET | /dashboard/stock-statistics | All roles |
+| GET | /products | All roles |
+| GET | /products/:id | All roles |
+| POST | /products | Admin, Manager |
+| PATCH | /products/:id | Admin, Manager |
+| DELETE | /products/:id | Admin, Manager |
+| GET | /categories | All roles |
+| GET | /categories/:id | All roles |
+| POST | /categories | Admin, Manager |
+| PATCH | /categories/:id | Admin, Manager |
+| DELETE | /categories/:id | Admin |
+| GET | /suppliers | All roles |
+| GET | /suppliers/:id | All roles |
+| POST | /suppliers | Admin, Manager |
+| PATCH | /suppliers/:id | Admin, Manager |
+| DELETE | /suppliers/:id | Admin |
+| POST | /stock/in | All roles |
+| POST | /stock/out | All roles |
+| GET | /stock/history | All roles |
+| GET | /stock/history/:id | All roles |
+| GET | /stock/balances | All roles |
+| POST | /stock/history/:id/correction | Admin |
+| GET | /users | Admin |
+| GET | /users/:id | Admin |
+| POST | /users | Admin |
+| PATCH | /users/:id | Admin |
+| PATCH | /users/:id/role | Admin |
+| PATCH | /users/:id/status | Admin |
+
+---
+
+# 14. Validation Requirements
+
+All request data must be validated with Zod.
+
+Validation must cover:
+
+- UUID identifiers.
+- Required fields.
+- String length limits.
+- Email format.
+- Password requirements.
+- Enum values.
+- Numeric ranges.
+- Positive integer stock quantities.
+- Decimal monetary values.
+- Pagination parameters.
+- Date ranges.
+- Valid sort fields and sort directions.
+- Allowed status transitions.
+
+Unknown or unsupported request fields should be rejected where appropriate.
+
+PATCH requests must contain at least one valid field.
+
+---
+
+# 15. Security Requirements
+
+The API must enforce:
+
+1. JWT authentication for protected endpoints.
+2. Role-based authorization.
+3. Active user status verification.
+4. Password hashing.
+5. Refresh token rotation and revocation.
+6. HttpOnly refresh token cookies.
+7. CSRF protection for cookie-based refresh operations where applicable.
+8. Zod request validation.
+9. Rate limiting for authentication endpoints.
+10. Secure CORS configuration.
+11. Production-safe error responses.
+12. No exposure of passwords, password hashes, or refresh token hashes.
+
+The frontend must not be considered a security boundary.
+
+All authorization decisions must be enforced on the backend.
+
+---
+
+# 16. Implementation Notes
+
+The API contract is the reference for backend and frontend implementation.
+
+Before implementation:
+
+- Request and response DTOs must be aligned with database models.
+- Zod schemas must reflect the API contract.
+- API errors must use consistent codes.
+- Pagination behavior must be consistent across list endpoints.
+- Role permissions must match `rbac-permissions.md`.
+- Transactional stock operations must follow `architecture.md` and `database-design.md`.
+
+If implementation requires changing an API contract, the corresponding documentation must be updated.
+
+---
+
+**End of API Specification Document**
+
+**Document:** api-specification.md  
+**Version:** 1.0  
+**Project:** Inventory Management System
