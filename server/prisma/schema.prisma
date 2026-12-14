@@ -72,7 +72,7 @@ model User {
   role         UserRole       @map("role")
   status       UserStatus     @default(ACTIVE) @map("status")
   createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime       @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
   refreshTokens  RefreshToken[]  @relation("UserRefreshTokens")
@@ -89,7 +89,7 @@ model Category {
   description String?      @map("description") @db.Text
   status      EntityStatus @default(ACTIVE) @map("status")
   createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
   products Product[] @relation("CategoryProducts")
@@ -107,7 +107,7 @@ model Supplier {
   description  String?      @map("description") @db.Text
   status       EntityStatus @default(ACTIVE) @map("status")
   createdAt    DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime     @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt    DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
   products        Product[]       @relation("SupplierProducts")
@@ -130,7 +130,7 @@ model Product {
   status         ProductStatus @default(ACTIVE) @map("status")
   deletedAt      DateTime?     @map("deleted_at") @db.Timestamptz(6)
   createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt      DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
   category         Category             @relation("CategoryProducts", fields: [categoryId], references: [id], onDelete: Restrict)
@@ -149,7 +149,7 @@ model InventoryBalance {
   id        String   @id @default(uuid()) @map("id") @db.Uuid
   productId String   @unique @map("product_id") @db.Uuid
   quantity  Int      @default(0) @map("quantity")
-  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
   product Product @relation("ProductBalance", fields: [productId], references: [id], onDelete: Restrict)
