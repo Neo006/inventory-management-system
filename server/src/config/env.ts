@@ -1,12 +1,5 @@
-import { z } from 'zod';
 import 'dotenv/config';
-
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
-  PORT: z.coerce.number().int().positive().default(3000),
-  DATABASE_URL: z.string().url(),
-  CORS_ORIGIN: z.string().url().default('http://localhost:5173'),
-});
+import { envSchema } from './env.schema';
 
 const parsed = envSchema.safeParse(process.env);
 
@@ -18,4 +11,4 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
-export type Env = z.infer<typeof envSchema>;
+export type { Env } from './env.schema';

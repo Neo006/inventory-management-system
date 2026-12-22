@@ -110,6 +110,8 @@ The `details` field is optional and may contain field-specific validation errors
 | Code | HTTP Status | Description |
 |---|---:|---|
 | VALIDATION_ERROR | 400 | Invalid request data |
+| VALIDATION_ERROR | 413 | Request body is too large |
+| VALIDATION_ERROR | 415 | Unsupported content type, charset or content encoding |
 | UNAUTHORIZED | 401 | Authentication required or invalid |
 | FORBIDDEN | 403 | Insufficient permissions |
 | RESOURCE_NOT_FOUND | 404 | Resource does not exist |
@@ -119,6 +121,16 @@ The `details` field is optional and may contain field-specific validation errors
 | RESOURCE_IN_USE | 409 | Resource cannot be deleted while referenced |
 | ACCOUNT_INACTIVE | 403 | User account is inactive |
 | INTERNAL_SERVER_ERROR | 500 | Unexpected server error |
+
+Request body rules:
+
+- A request with a body must declare `Content-Type: application/json`; otherwise the API returns `415`.
+- The charset, if given, must be a name starting with `utf-`, such as `utf-8`; otherwise the API returns `415`.
+- The body is limited to 100 KB, measured after decompression; a larger body returns `413`.
+- `Content-Encoding` may be `gzip`, `deflate`, `br`, or `zstd` where the server's Node.js version supports it; other encodings return `415`.
+- Malformed JSON or a corrupt compressed body returns `400`.
+
+These responses use the standard error format with the code `VALIDATION_ERROR`.
 
 ---
 
