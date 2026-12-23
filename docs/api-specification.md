@@ -120,6 +120,7 @@ The `details` field is optional and may contain field-specific validation errors
 | INVALID_OPERATION | 409 | Operation violates business rules |
 | RESOURCE_IN_USE | 409 | Resource cannot be deleted while referenced |
 | ACCOUNT_INACTIVE | 403 | User account is inactive |
+| TOO_MANY_REQUESTS | 429 | Rate limit exceeded |
 | INTERNAL_SERVER_ERROR | 500 | Unexpected server error |
 
 Request body rules:
@@ -137,6 +138,18 @@ These responses use the standard error format with the code `VALIDATION_ERROR`.
 # 3. Authentication
 
 Authentication uses short-lived JWT access tokens and refresh tokens stored in HttpOnly cookies.
+
+## 3.0 Common Authentication Rules
+
+**Access token:** JWT signed with HS256, sent as `Authorization: Bearer <token>`. It carries only the user ID and standard claims. Every protected request reloads the user from the database: a missing or invalid token returns `401 UNAUTHORIZED`, an inactive user `403 ACCOUNT_INACTIVE`.
+
+**Refresh token:** 256-bit random value; only its SHA-256 hash is stored. It is sent in the `refreshToken` cookie with `HttpOnly`, `SameSite=Strict`, `Path=/api/v1/auth` and, in production, `Secure`. Because of `SameSite=Strict`, the client and the API must be served from the same site.
+
+**CSRF protection:** `/auth/refresh` and `/auth/logout` require an `Origin` header equal to the configured client origin (`CLIENT_URL`), otherwise they return `403 FORBIDDEN`. Non-browser clients must send it too.
+
+**Rate limiting:** per IP address (IPv6: per /64 network) and per `RATE_LIMIT_WINDOW_MS`, `/auth/login` allows `LOGIN_RATE_LIMIT_MAX_REQUESTS` failed attempts and `/auth/refresh` allows `RATE_LIMIT_MAX_REQUESTS` requests. Excess requests return `429 TOO_MANY_REQUESTS`. Requests rejected for their origin or invalid body are not counted. Behind a reverse proxy, `TRUST_PROXY_HOPS` must be set to the number of proxies.
+
+Responses under `/auth` are sent with `Cache-Control: no-store`.
 
 ## 3.1 POST /auth/login
 
@@ -179,6 +192,9 @@ Rules:
 - Email and password are required.
 - Inactive users cannot log in.
 - Invalid credentials return `401 UNAUTHORIZED`.
+- An inactive user with a correct password receives `403 ACCOUNT_INACTIVE`.
+- Emails are trimmed and lower-cased before lookup, so they must be stored in lower case.
+- Passwords longer than 72 bytes (the bcrypt limit) and unknown fields return `400 VALIDATION_ERROR`.
 - Password hashes must never be returned.
 
 ## 3.2 POST /auth/refresh
@@ -209,7 +225,11 @@ The server must:
 - Create a replacement refresh token.
 - Set the replacement token in the HttpOnly cookie.
 
-Invalid or revoked refresh tokens return `401 UNAUTHORIZED`.
+Invalid, expired or revoked refresh tokens return `401 UNAUTHORIZED`.
+
+Presenting a revoked token again (including one already rotated) is treated as theft: all of the user's refresh sessions are revoked. Clients must therefore never send two refresh requests with the same cookie concurrently, for example from two browser tabs.
+
+If the user is inactive, all their sessions are revoked and the response is `403 ACCOUNT_INACTIVE`. Both failures clear the cookie.
 
 ## 3.3 POST /auth/logout
 
@@ -231,6 +251,8 @@ Response: `200 OK`
 ```
 
 The server must revoke the current refresh session and clear the refresh token cookie.
+
+A request without the cookie succeeds. If the cookie holds an unexpired token that was already revoked, for example because it was rotated elsewhere, all of the user's refresh sessions are revoked. Access tokens are stateless, so one already issued stays valid until it expires.
 
 ## 3.4 GET /auth/me
 

@@ -437,6 +437,7 @@ The API must use appropriate HTTP status codes.
 | 413 | Content Too Large |
 | 415 | Unsupported Media Type |
 | 422 | Unprocessable Entity |
+| 429 | Too Many Requests |
 | 500 | Internal Server Error |
 
 ## 6.4 API Validation

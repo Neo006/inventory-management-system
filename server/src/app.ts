@@ -7,13 +7,21 @@ import { env } from './config/env';
 import { accessLog } from './middleware/accessLog';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requireJson } from './middleware/requireJson';
+import { createAuthRouter } from './modules/auth/auth.routes';
 
 export function createApp(): Application {
   const app = express();
 
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
   // First, so that CORS preflights are logged too.
   app.use(accessLog);
   app.use(helmet());
+  // Auth responses carry tokens or personal data. Set early, so that errors raised
+  // while reading the request have it too.
+  app.use('/api/v1/auth', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use(cors({
     origin: env.CLIENT_URL,
     credentials: true,
@@ -26,6 +34,8 @@ export function createApp(): Application {
   app.get('/health', (_req: Request, res: Response) => {
     res.json({ success: true, data: { status: 'ok' } });
   });
+
+  app.use('/api/v1/auth', createAuthRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

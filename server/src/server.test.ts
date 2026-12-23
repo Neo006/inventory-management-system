@@ -77,7 +77,8 @@ describe('server startup', () => {
     } finally {
       blocker.close();
     }
-  });
+    // Imports the whole real application cold, which can be slow on a busy machine.
+  }, 15_000);
 
   it('logs a listen error without its message and exits with code 1', async () => {
     await start();

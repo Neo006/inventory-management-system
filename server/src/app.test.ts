@@ -6,6 +6,9 @@ import { createApp } from './app';
 import { accessLog } from './middleware/accessLog';
 import { errorHandler } from './middleware/errorHandler';
 
+// The real Prisma client would load server/.env.
+vi.mock('./lib/prisma', () => ({ default: {} }));
+
 const SENSITIVE = 'S3cret-Passw0rd';
 
 let errorLog: ReturnType<typeof vi.spyOn>;

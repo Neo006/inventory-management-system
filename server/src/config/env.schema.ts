@@ -12,7 +12,7 @@ const TEST_ONLY_SECRET = /vitest|test[-_]?only/i;
 const MAX_TIMER_DELAY_MS = 2_147_483_647;
 const DEVELOPMENT_CLIENT_URL = 'http://localhost:5173';
 
-function toSeconds(value: string): number | null {
+export function toSeconds(value: string): number | null {
   const match = /^([1-9]\d*)([smhd])$/.exec(value);
   if (!match) return null;
   return Number(match[1]) * SECONDS_PER_UNIT[match[2] as keyof typeof SECONDS_PER_UNIT];
@@ -87,6 +87,10 @@ export const envSchema = z
       .max(MAX_TIMER_DELAY_MS)
       .default(900000), // 15 minutes
     RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(100),
+    LOGIN_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(10),
+
+    // Number of reverse proxies in front of the server, whose X-Forwarded-For is trusted.
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
   })
   .superRefine((value, ctx) => {
     if (value.NODE_ENV === 'production' && !value.CLIENT_URL?.startsWith('https://')) {
