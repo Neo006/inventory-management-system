@@ -10,6 +10,7 @@ import { requireJson } from './middleware/requireJson';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createCategoriesRouter } from './modules/categories/categories.routes';
 import { createProductsRouter } from './modules/products/products.routes';
+import { createSuppliersRouter } from './modules/suppliers/suppliers.routes';
 import { createUsersRouter } from './modules/users/users.routes';
 
 export function createApp(): Application {
@@ -21,7 +22,7 @@ export function createApp(): Application {
   app.use(helmet());
   // These responses carry tokens or personal data. Set early, so that errors raised
   // while reading the request have it too.
-  app.use(['/api/v1/auth', '/api/v1/users'], (_req, res, next) => {
+  app.use(['/api/v1/auth', '/api/v1/users', '/api/v1/suppliers'], (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
@@ -42,6 +43,7 @@ export function createApp(): Application {
   app.use('/api/v1/users', createUsersRouter());
   app.use('/api/v1/categories', createCategoriesRouter());
   app.use('/api/v1/products', createProductsRouter());
+  app.use('/api/v1/suppliers', createSuppliersRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

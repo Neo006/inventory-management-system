@@ -268,6 +268,7 @@ Repositories must not contain HTTP logic or application-level business rules.
 - Product creation and update run in one transaction that share-locks the category and supplier being assigned, so neither can be deactivated before the write commits.
 - Product update also locks the product row, so it cannot change a product that is being soft-deleted.
 - Category deletion locks the category row and counts its products before deleting. The `RESTRICT` foreign key remains the backstop.
+- Supplier deletion locks the supplier row and counts its products and stock movements before deleting, with the same backstop.
 
 ### Schemas
 

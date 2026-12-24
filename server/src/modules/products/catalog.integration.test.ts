@@ -424,22 +424,22 @@ describe.skipIf(!databaseUrl)('categories and products against PostgreSQL', () =
       await prisma.$transaction(
         async (tx) => {
           await change(tx);
+          const [own] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
           pending = Promise.resolve(send());
-          await untilBlocked();
+          await untilBlockedBy(own!.pid);
         },
         { timeout: 15_000 },
       );
       return pending!;
     };
 
-    /** Waits for a catalog query to block, so that the change commits only after it. */
-    const untilBlocked = () =>
+    /** Waits until a query is blocked by that backend, so that it commits only afterwards. */
+    const untilBlockedBy = (pid: number) =>
       vi.waitFor(
         async () => {
           const [row] = await prisma.$queryRaw<{ waiting: number }[]>`
             SELECT count(*)::int AS waiting FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock'
-              AND query ~ '(categories|suppliers|products)'`;
+            WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`;
           expect(row!.waiting).toBeGreaterThan(0);
         },
         { timeout: 5_000, interval: 20 },

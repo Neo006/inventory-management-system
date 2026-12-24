@@ -756,6 +756,17 @@ Response: `200 OK`
 
 # 7. Suppliers
 
+## 7.0 Common Rules
+
+- Every endpoint returns a supplier in the shape shown in 7.1, except `DELETE`.
+- Responses under `/suppliers` are sent with `Cache-Control: no-store`.
+- `name` is required, trimmed, at most 200 characters and must contain a visible character. It need not be unique.
+- `contactPerson` (at most 150 characters), `email` (at most 255), `phone` (at most 50), `address` and `description` are optional text, trimmed; `null` or a blank string stores none. Only the request body limit bounds the length of `address` and `description`.
+- `email` must be a valid address and is stored as entered. The format of `phone` is not checked.
+- `productCount` is the number of products of the supplier that are not soft-deleted.
+- An unknown id returns `404 RESOURCE_NOT_FOUND`.
+- Unknown body fields, and unknown query parameters on the list endpoint, are rejected.
+
 ## 7.1 GET /suppliers
 
 Returns suppliers.
@@ -770,6 +781,8 @@ Query parameters:
 | limit | integer | No |
 | search | string | No |
 | status | ACTIVE or INACTIVE | No |
+
+`page` defaults to 1 and `limit` to 20, at most 100. `search` matches part of the name, ignoring case. Suppliers are returned newest first.
 
 Response: `200 OK`
 
@@ -805,6 +818,8 @@ Response: `200 OK`
 Returns one supplier.
 
 **Access:** Admin, Manager, Employee
+
+Response: `200 OK`
 
 ## 7.3 POST /suppliers
 
@@ -850,6 +865,8 @@ To deactivate or reactivate:
 }
 ```
 
+Response: `200 OK`
+
 Inactive suppliers cannot be newly assigned to new or existing products or used in new Stock In operations. Products that already reference them keep the reference.
 
 ## 7.5 DELETE /suppliers/:id
@@ -861,10 +878,21 @@ Physically deletes a supplier.
 Rules:
 
 - Supplier must exist.
-- Supplier must not be referenced by products.
+- Supplier must not be referenced by any products, including soft-deleted ones. Its `productCount` can therefore be 0 while deletion is still refused.
 - Supplier must not be referenced by stock movements.
 - If references exist, return `409 RESOURCE_IN_USE`.
 - No cascading deletion is allowed.
+
+Response: `200 OK`
+
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Supplier deleted successfully."
+  }
+}
+```
 
 ---
 
