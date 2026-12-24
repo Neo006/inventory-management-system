@@ -245,7 +245,7 @@ Can only view categories.
 
 ### Category Restrictions
 
-- Inactive categories cannot be assigned to new or updated products.
+- Inactive categories cannot be newly assigned to new or existing products. Products that already reference them keep the reference.
 - Existing product relationships must remain intact.
 - Physical deletion is allowed only when no products reference the category.
 - No cascading deletion is allowed.
@@ -281,7 +281,7 @@ Can only view suppliers.
 
 ### Supplier Restrictions
 
-- Inactive suppliers cannot be assigned to new or updated products.
+- Inactive suppliers cannot be newly assigned to new or existing products. Products that already reference them keep the reference.
 - Inactive suppliers cannot be used in new Stock In operations.
 - Existing historical relationships must remain intact.
 - Physical deletion is allowed only when no products or stock movements reference the supplier.

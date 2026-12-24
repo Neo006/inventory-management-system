@@ -140,6 +140,7 @@ Permissions:
 - View Products.
 - Create Products.
 - Edit Products.
+- Delete Products (soft delete).
 - View Categories.
 - Create Categories.
 - Edit Categories.
@@ -156,7 +157,6 @@ Permissions:
 
 Manager cannot:
 
-- Delete Products.
 - Manage Users.
 - Change User Roles.
 - Deactivate Admin accounts.
@@ -189,7 +189,7 @@ Employee cannot:
 | Feature | Admin | Manager | Employee |
 |---|---|---|---|
 | Dashboard | Read | Read | Read |
-| Products | Full | Create/Edit/Read | Read |
+| Products | Full | Create/Edit/Delete/Read | Read |
 | Categories | Full | Create/Edit/Read | Read |
 | Suppliers | Full | Create/Edit/Read | Read |
 | Stock In | Yes | Yes | Yes |
@@ -332,7 +332,7 @@ The system must provide complete product management functionality.
 ### Requirements
 
 1. Product names are required.
-2. SKU is required and must be unique.
+2. SKU is required and must be unique ignoring letter case.
 3. SKU must be validated on the Backend.
 4. Cost Price cannot be negative.
 5. Selling Price cannot be negative.
@@ -349,6 +349,11 @@ The system must provide complete product management functionality.
 16. Inactive products remain available for viewing and historical reporting.
 17. Soft-deleted products must be excluded from regular product lists and active inventory statistics.
 18. Existing inventory movements and historical references must remain available after product soft deletion.
+19. A product description is optional and at most 2,000 characters.
+20. A soft-deleted product is reported as not found and is not included in product counts.
+21. A product's supplier can be removed.
+22. A product keeps a category or supplier that was deactivated after it was assigned, and can still be edited.
+23. Product lists show the newest first by default, with at most 100 products per page.
 
 ### Product Status Rules
 
@@ -426,10 +431,10 @@ The system must allow authorized users to manage product categories.
 ### Requirements
 
 1. Category name is required.
-2. Category names must be unique.
+2. Category names must be unique ignoring letter case.
 3. A category cannot be physically deleted while products reference it.
 4. Categories referenced by historical records must not be physically deleted.
-5. Deactivated categories cannot be assigned to newly created or updated products.
+5. Deactivated categories cannot be newly assigned to new or existing products.
 6. Existing products must retain their category references when a category is deactivated.
 7. Physical deletion is allowed only when no products or historical records reference the category.
 8. Physical deletion must never cause cascading deletion of related products or historical records.
@@ -441,7 +446,7 @@ Categories support two states:
 - ACTIVE.
 - INACTIVE.
 
-An INACTIVE category cannot be assigned to new products or selected when updating an existing product.
+An INACTIVE category cannot be assigned to new products or newly selected when updating an existing product.
 
 Existing products retain their category references after deactivation.
 
@@ -481,7 +486,7 @@ The system must provide supplier management functionality.
 2. Email and phone are optional.
 3. Supplier information must be validated.
 4. Suppliers referenced by products or historical inventory movements must retain their historical references.
-5. Deactivated suppliers cannot be assigned to newly created or updated products.
+5. Deactivated suppliers cannot be newly assigned to new or existing products.
 6. Deactivating a supplier must not modify existing inventory records.
 7. Existing products must retain their supplier references when a supplier is deactivated.
 8. Physical deletion is allowed only when no products or historical records reference the supplier.
@@ -494,7 +499,7 @@ Suppliers support two states:
 - ACTIVE.
 - INACTIVE.
 
-An INACTIVE supplier cannot be assigned to new products or selected when updating an existing product.
+An INACTIVE supplier cannot be assigned to new products or newly selected when updating an existing product.
 
 Existing products retain their supplier references after deactivation.
 
@@ -734,7 +739,7 @@ The following rules apply across the entire system.
 
 **BR-09:** Inventory corrections must be performed through compensating movements.
 
-**BR-10:** Product SKU must be unique.
+**BR-10:** Product SKU must be unique ignoring letter case.
 
 **BR-11:** Soft-deleted products cannot participate in new stock operations.
 
@@ -752,7 +757,7 @@ The following rules apply across the entire system.
 
 **BR-18:** Inactive products cannot participate in new stock operations.
 
-**BR-19:** Inactive categories and suppliers cannot be assigned to new or updated products.
+**BR-19:** Inactive categories and suppliers cannot be newly assigned to new or existing products. Products that already reference them keep the reference.
 
 **BR-20:** Soft-deleted products must retain their historical records and relationships.
 
@@ -952,7 +957,7 @@ The MVP is considered complete when:
 9. Active and inactive product statuses work correctly.
 10. Categories can be managed.
 11. Suppliers can be managed.
-12. Deactivated categories and suppliers cannot be assigned to new or updated products.
+12. Deactivated categories and suppliers cannot be newly assigned to new or existing products. Products that already reference them keep the reference.
 13. Stock In operations update inventory correctly.
 14. Stock Out operations update inventory correctly.
 15. Insufficient stock prevents Stock Out operations.

@@ -83,6 +83,7 @@ model User {
   @@index([status])
 }
 
+/// Name is also unique ignoring case: an index on lower(name), made in a migration.
 model Category {
   id          String       @id @default(uuid()) @map("id") @db.Uuid
   name        String       @unique @map("name") @db.VarChar(150)
@@ -117,6 +118,7 @@ model Supplier {
   @@index([name])
 }
 
+/// SKU is also unique ignoring case: an index on lower(sku), made in a migration.
 model Product {
   id             String        @id @default(uuid()) @map("id") @db.Uuid
   name           String        @map("name") @db.VarChar(200)

@@ -8,6 +8,8 @@ import { accessLog } from './middleware/accessLog';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requireJson } from './middleware/requireJson';
 import { createAuthRouter } from './modules/auth/auth.routes';
+import { createCategoriesRouter } from './modules/categories/categories.routes';
+import { createProductsRouter } from './modules/products/products.routes';
 import { createUsersRouter } from './modules/users/users.routes';
 
 export function createApp(): Application {
@@ -38,6 +40,8 @@ export function createApp(): Application {
 
   app.use('/api/v1/auth', createAuthRouter());
   app.use('/api/v1/users', createUsersRouter());
+  app.use('/api/v1/categories', createCategoriesRouter());
+  app.use('/api/v1/products', createProductsRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

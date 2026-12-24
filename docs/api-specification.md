@@ -423,6 +423,17 @@ If dates are omitted, the server uses the current calendar month.
 
 # 5. Products
 
+## 5.0 Common Rules
+
+- Every endpoint returns a product in the shape shown in 5.2, except `DELETE`.
+- `costPrice` and `sellingPrice` are decimal strings from `0` to `999999999999.99` with at most two decimals. JSON numbers are rejected, and nothing is rounded. Responses always show two decimals.
+- `name` is at most 200 characters and `sku` at most 100. Both are trimmed, and must contain a visible character.
+- SKUs are unique ignoring letter case, including those of soft-deleted products: `ABC-123` and `abc-123` are duplicates (`409 DUPLICATE_RESOURCE`). The SKU is stored and returned as entered.
+- `description` is optional text of at most 2000 characters (Unicode code points, counted after trimming); `null` or a blank string stores none. A longer one returns `400 VALIDATION_ERROR`.
+- `minimumStock` is an integer from `0` to `2147483647`, default `0`.
+- `quantity` is read-only; sending it, or any other unknown field, returns `400 VALIDATION_ERROR`.
+- A soft-deleted product is treated as absent: reading, updating or deleting it returns `404 RESOURCE_NOT_FOUND`.
+
 ## 5.1 GET /products
 
 Returns a paginated product list.
@@ -435,14 +446,16 @@ Query parameters:
 |---|---|---|---|
 | page | integer | No | Page number, default 1 |
 | limit | integer | No | Items per page, default 20 |
-| search | string | No | Search by product name or SKU |
+| search | string | No | Part of the product name or SKU, ignoring case |
 | categoryId | UUID | No | Filter by category |
 | supplierId | UUID | No | Filter by supplier |
 | status | string | No | ACTIVE or INACTIVE |
-| sortBy | string | No | name, sku, costPrice, sellingPrice, createdAt |
-| sortOrder | string | No | asc or desc |
+| sortBy | string | No | name, sku, costPrice, sellingPrice, createdAt (default) |
+| sortOrder | string | No | asc or desc (default) |
 
-Soft-deleted products are excluded from normal lists.
+Without `status`, both ACTIVE and INACTIVE products are returned. Soft-deleted products are excluded from normal lists.
+
+`limit` is at most 100. Unknown query parameters are rejected.
 
 Response: `200 OK`
 
@@ -536,26 +549,15 @@ Request:
 }
 ```
 
-Response: `201 Created`
+`description`, `supplierId` and `minimumStock` are optional. A new product is always ACTIVE.
 
-```json
-{
-  "success": true,
-  "data": {
-    "id": "uuid",
-    "name": "Wireless Mouse",
-    "sku": "WM-001",
-    "status": "ACTIVE",
-    "quantity": 0
-  }
-}
-```
+Response: `201 Created`, with the product as in 5.2 and `quantity` 0.
 
 Rules:
 
-- SKU must be unique.
-- Category must exist and be ACTIVE.
-- Supplier, if provided, must exist and be ACTIVE.
+- SKU must be unique (`409 DUPLICATE_RESOURCE`).
+- Category must exist (`404 RESOURCE_NOT_FOUND`) and be ACTIVE (`409 INVALID_OPERATION`).
+- Supplier, if provided, must exist and be ACTIVE, with the same errors.
 - Prices cannot be negative.
 - Minimum stock cannot be negative.
 - Inventory balance must be created with quantity zero.
@@ -577,29 +579,25 @@ Request:
 }
 ```
 
-All fields are optional, but at least one field must be provided.
+All fields are optional, but at least one field must be provided. The fields are those of 5.3 and `status`. `"supplierId": null` removes the supplier.
 
-Response: `200 OK`
+To deactivate or reactivate:
 
 ```json
 {
-  "success": true,
-  "data": {
-    "id": "uuid",
-    "name": "Wireless Mouse Pro",
-    "sku": "WM-001",
-    "sellingPrice": "8500.00",
-    "minimumStock": 15,
-    "status": "ACTIVE"
-  }
+  "status": "INACTIVE"
 }
 ```
+
+`status` accepts only `ACTIVE` and `INACTIVE`; deletion uses 5.5.
+
+Response: `200 OK`, with the product as in 5.2.
 
 Rules:
 
 - Product must exist and not be soft-deleted.
-- Updated category must be ACTIVE.
-- Updated supplier must be ACTIVE.
+- A newly assigned category or supplier must exist and be ACTIVE, with the errors of 5.3.
+- A product keeps a category or supplier that was deactivated after it was assigned. Sending the current id again is not a new assignment.
 - Inventory quantity cannot be changed through this endpoint.
 
 ## 5.5 DELETE /products/:id
@@ -627,6 +625,15 @@ The product record, inventory balance, and movement history must remain in the d
 
 # 6. Categories
 
+## 6.0 Common Rules
+
+- Every endpoint returns a category in the shape shown in 6.1, except `DELETE`.
+- `name` is required, trimmed, at most 150 characters and must contain a visible character. It is unique ignoring letter case: `Tools` and `tools` are duplicates. It is stored and returned as entered.
+- `description` is optional text; `null` or a blank string stores none. Only the request body limit bounds its length.
+- `productCount` is the number of products in the category that are not soft-deleted.
+- An unknown id returns `404 RESOURCE_NOT_FOUND`, and a taken name `409 DUPLICATE_RESOURCE`.
+- Unknown body fields, and unknown query parameters on the list endpoint, are rejected.
+
 ## 6.1 GET /categories
 
 Returns categories.
@@ -641,6 +648,8 @@ Query parameters:
 | limit | integer | No |
 | search | string | No |
 | status | ACTIVE or INACTIVE | No |
+
+`page` defaults to 1 and `limit` to 20, at most 100. `search` matches part of the name, ignoring case. Categories are returned newest first.
 
 Response: `200 OK`
 
@@ -717,7 +726,7 @@ To deactivate or reactivate:
 
 Response: `200 OK`
 
-Inactive categories cannot be assigned to new or updated products.
+Inactive categories cannot be newly assigned to new or existing products. Products that already reference them keep the reference.
 
 ## 6.5 DELETE /categories/:id
 
@@ -728,7 +737,7 @@ Physically deletes a category.
 Rules:
 
 - Category must exist.
-- Category must not be referenced by any products.
+- Category must not be referenced by any products, including soft-deleted ones. Its `productCount` can therefore be 0 while deletion is still refused.
 - If products reference the category, return `409 RESOURCE_IN_USE`.
 - No cascading deletion is allowed.
 
@@ -841,7 +850,7 @@ To deactivate or reactivate:
 }
 ```
 
-Inactive suppliers cannot be assigned to new or updated products or used in new Stock In operations.
+Inactive suppliers cannot be newly assigned to new or existing products or used in new Stock In operations. Products that already reference them keep the reference.
 
 ## 7.5 DELETE /suppliers/:id
 

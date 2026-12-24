@@ -1,5 +1,6 @@
 import { Prisma, User, UserRole, UserStatus } from '@prisma/client';
 import prisma from '../../lib/prisma';
+import { escapeLike } from '../../utils/database';
 import type { UserDetails } from './users.types';
 
 /** Selected explicitly, so that password hashes are never read for an API response. */
@@ -34,9 +35,6 @@ export interface UserFilter {
   role?: UserRole | undefined;
   status?: UserStatus | undefined;
 }
-
-/** Prisma leaves the LIKE wildcards in a contains filter, so they are escaped here. */
-const escapeLike = (value: string): string => value.replace(/[\\%_]/g, '\\$&');
 
 function toWhere({ search, role, status }: UserFilter): Prisma.UserWhereInput {
   const contains = search

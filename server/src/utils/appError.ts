@@ -6,6 +6,7 @@ export type ErrorCode =
   | 'RESOURCE_NOT_FOUND'
   | 'DUPLICATE_RESOURCE'
   | 'INVALID_OPERATION'
+  | 'RESOURCE_IN_USE'
   | 'TOO_MANY_REQUESTS';
 
 export interface ErrorDetail {

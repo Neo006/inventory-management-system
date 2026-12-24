@@ -210,7 +210,7 @@ Stores product categories.
 | Column | Type | Constraints | Description |
 |---|---|---|---|
 | id | UUID | PK | Category identifier |
-| name | VARCHAR(150) | UNIQUE, NOT NULL | Category name |
+| name | VARCHAR(150) | UNIQUE ignoring case, NOT NULL | Category name |
 | description | TEXT | NULL | Description |
 | status | EntityStatus | NOT NULL, DEFAULT ACTIVE | Category status |
 | created_at | TIMESTAMPTZ | NOT NULL | Creation timestamp |
@@ -218,8 +218,8 @@ Stores product categories.
 
 Rules:
 
-- Category names must be unique.
-- Inactive categories cannot be assigned to new or updated products.
+- Category names must be unique ignoring letter case.
+- Inactive categories cannot be newly assigned to products.
 - Existing product relationships must remain intact when a category becomes inactive.
 - Physical deletion is allowed only when no products reference the category.
 - Physical deletion must never cascade-delete products.
@@ -245,7 +245,7 @@ Rules:
 
 - A supplier can be associated with multiple products.
 - A supplier can be referenced by stock movements.
-- Inactive suppliers cannot be assigned to new or updated products or used in new Stock In operations.
+- Inactive suppliers cannot be newly assigned to products or used in new Stock In operations.
 - Existing historical relationships must remain intact.
 - Physical deletion is allowed only when no products or stock movements reference the supplier.
 - Physical deletion must never cascade-delete related records.
@@ -258,8 +258,8 @@ Stores product information.
 |---|---|---|---|
 | id | UUID | PK | Product identifier |
 | name | VARCHAR(200) | NOT NULL | Product name |
-| sku | VARCHAR(100) | UNIQUE, NOT NULL | Stock Keeping Unit |
-| description | TEXT | NULL | Product description |
+| sku | VARCHAR(100) | UNIQUE ignoring case, NOT NULL | Stock Keeping Unit |
+| description | TEXT | NULL | Product description, at most 2,000 characters (enforced by the API) |
 | category_id | UUID | FK, NOT NULL | Product category |
 | supplier_id | UUID | FK, NULL | Default supplier |
 | cost_price | NUMERIC(14,2) | NOT NULL | Product cost |
@@ -272,7 +272,7 @@ Stores product information.
 
 Rules:
 
-- SKU must be unique across all product records, including soft-deleted products.
+- SKU must be unique ignoring letter case, across all product records, including soft-deleted products.
 - Cost price cannot be negative.
 - Selling price cannot be negative.
 - Minimum stock cannot be negative.
@@ -452,6 +452,8 @@ The database must enforce important integrity rules independently of frontend va
 - products.sku
 - inventory_balances.product_id
 - refresh_tokens.token_hash
+
+Category names and product SKUs are also unique ignoring letter case, through unique indexes on `lower(name)` and `lower(sku)`. Prisma cannot express them, so they are defined only in the migration `case_insensitive_uniqueness`. Values are stored as entered.
 
 The `stock_movements.corrects_movement_id` partial unique index must enforce at most one direct correction per original movement.
 
@@ -649,7 +651,6 @@ The following rules are mandatory:
 The following details must be confirmed during implementation:
 
 - Exact Prisma model and relation naming conventions.
-- Whether category name uniqueness should be case-insensitive.
 - Whether product search requires PostgreSQL full-text search or simple indexed filtering.
 - Exact refresh token rotation and reuse-detection strategy.
 - Whether additional database-level movement consistency constraints are practical alongside transactional application validation.

@@ -292,7 +292,7 @@ The exact file organization may be adjusted when justified by implementation nee
 - CRUD operations work according to the API specification.
 - Role permissions are enforced.
 - SKU uniqueness is enforced.
-- Inactive categories and suppliers cannot be assigned to new or updated products.
+- Inactive categories and suppliers cannot be newly assigned to new or existing products. Products that already reference them keep the reference.
 - Product deletion preserves historical inventory data.
 - Product CRUD never changes stock quantity.
 

@@ -1,26 +1,11 @@
 import { UserRole, UserStatus } from '@prisma/client';
 import { z } from 'zod';
+import { hasVisibleCharacter, listQueryShape, requiredText } from '../../utils/schemas';
 import { loginSchema } from '../auth/auth.schema';
 
 export const MIN_PASSWORD_LENGTH = 12;
-export const MAX_PAGE_SIZE = 100;
-const MAX_PAGE = 1_000_000;
 
-// Neither a null byte nor an unpaired surrogate can be stored, so neither may reach a query.
-const isStorableText = (value: string): boolean => !/[\u0000\p{Surrogate}]/u.test(value);
-
-// Whitespace, control, format and other default-ignorable characters show nothing. They
-// are allowed among visible characters, as some scripts and emoji need them.
-const hasVisibleCharacter = (value: string): boolean =>
-  /[^\s\p{C}\p{Default_Ignorable_Code_Point}]/u.test(value);
-
-export const nameSchema = z
-  .string()
-  .trim()
-  .min(1, 'Required')
-  .max(100)
-  .refine(isStorableText, 'Contains an invalid character')
-  .refine(hasVisibleCharacter, 'Must contain a visible character');
+export const nameSchema = requiredText(100);
 
 /** Normalised exactly as at login, which looks the address up in this form. */
 export const emailSchema = loginSchema.shape.email;
@@ -34,17 +19,8 @@ export const newPasswordSchema = loginSchema.shape.password
   )
   .refine(hasVisibleCharacter, 'Password cannot consist only of spaces or invisible characters');
 
-const positiveInteger = (max: number) =>
-  z
-    .string()
-    .regex(/^\d+$/, 'Must be a positive integer')
-    .transform(Number)
-    .pipe(z.number().min(1).max(max));
-
 export const listUsersQuerySchema = z.strictObject({
-  page: positiveInteger(MAX_PAGE).default(1),
-  limit: positiveInteger(MAX_PAGE_SIZE).default(20),
-  search: z.string().trim().max(255).refine(isStorableText, 'Contains an invalid character').optional(),
+  ...listQueryShape,
   role: z.enum(UserRole).optional(),
   status: z.enum(UserStatus).optional(),
 });
