@@ -1,24 +1,18 @@
 import bcrypt from 'bcrypt';
 import { z } from 'zod';
 import { env } from '../../config/env';
-import { loginSchema } from '../auth/auth.schema';
 import {
   createUserRepository,
   findActiveAdminRepository,
   findUserByEmailRepository,
 } from './users.repository';
-
-const MIN_PASSWORD_LENGTH = 12;
-const name = z.string().trim().min(1, 'Required').max(100);
+import { emailSchema, nameSchema, newPasswordSchema } from './users.schema';
 
 const initialAdminSchema = z.object({
-  SEED_ADMIN_EMAIL: loginSchema.shape.email,
-  SEED_ADMIN_PASSWORD: loginSchema.shape.password.refine(
-    (value) => value.length >= MIN_PASSWORD_LENGTH,
-    `Password must be at least ${MIN_PASSWORD_LENGTH} characters`,
-  ),
-  SEED_ADMIN_FIRST_NAME: name.default('Admin'),
-  SEED_ADMIN_LAST_NAME: name.default('User'),
+  SEED_ADMIN_EMAIL: emailSchema,
+  SEED_ADMIN_PASSWORD: newPasswordSchema,
+  SEED_ADMIN_FIRST_NAME: nameSchema.default('Admin'),
+  SEED_ADMIN_LAST_NAME: nameSchema.default('User'),
 });
 
 export type SeedResult = 'created' | 'skipped';

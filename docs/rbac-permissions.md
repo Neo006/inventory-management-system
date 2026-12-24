@@ -151,6 +151,7 @@ Legend:
 | Assign User Roles | YES | NO | NO |
 | Activate Users | YES | NO | NO |
 | Deactivate Users | YES | NO | NO |
+| Reset User Passwords | YES | NO | NO |
 
 ---
 
@@ -354,6 +355,7 @@ Admin can:
 - Assign roles.
 - Activate accounts.
 - Deactivate accounts.
+- Reset user passwords.
 
 Manager and Employee have no access to user management endpoints.
 
@@ -366,6 +368,8 @@ Manager and Employee have no access to user management endpoints.
 - Deactivated users cannot authenticate or access protected functionality.
 - Deactivation must revoke all active refresh sessions.
 - The last active Admin cannot be deactivated.
+- An Admin cannot deactivate their own account.
+- Resetting a password must revoke all active refresh sessions of that user.
 
 ---
 

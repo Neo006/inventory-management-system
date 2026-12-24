@@ -8,6 +8,7 @@ import { accessLog } from './middleware/accessLog';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requireJson } from './middleware/requireJson';
 import { createAuthRouter } from './modules/auth/auth.routes';
+import { createUsersRouter } from './modules/users/users.routes';
 
 export function createApp(): Application {
   const app = express();
@@ -16,9 +17,9 @@ export function createApp(): Application {
   // First, so that CORS preflights are logged too.
   app.use(accessLog);
   app.use(helmet());
-  // Auth responses carry tokens or personal data. Set early, so that errors raised
+  // These responses carry tokens or personal data. Set early, so that errors raised
   // while reading the request have it too.
-  app.use('/api/v1/auth', (_req, res, next) => {
+  app.use(['/api/v1/auth', '/api/v1/users'], (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
@@ -36,6 +37,7 @@ export function createApp(): Application {
   });
 
   app.use('/api/v1/auth', createAuthRouter());
+  app.use('/api/v1/users', createUsersRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);

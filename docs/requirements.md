@@ -707,6 +707,8 @@ User Management is accessible only to Admin.
 10. Only Admin can create user accounts.
 11. The initial Admin account must be created through the initial setup procedure.
 12. Deactivating a user must revoke all their active refresh sessions.
+13. An Admin cannot deactivate their own account.
+14. A password reset is performed by an Admin, who sets the new password; it revokes all the user's active refresh sessions.
 
 ---
 

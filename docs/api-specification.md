@@ -1192,6 +1192,36 @@ Only Admin can create users and manage their roles.
 
 All user management endpoints require authentication.
 
+## 12.0 Common Rules
+
+**Access:** Admin only. A missing or invalid access token returns `401 UNAUTHORIZED`; an inactive account `403 ACCOUNT_INACTIVE`; a Manager or Employee `403 FORBIDDEN`. These checks come before the field validation below; errors reading the body (section 2.4) can be returned first.
+
+**User object:**
+
+```json
+{
+  "id": "uuid",
+  "firstName": "John",
+  "lastName": "Smith",
+  "email": "john@example.com",
+  "role": "MANAGER",
+  "status": "ACTIVE",
+  "createdAt": "2026-12-01T10:30:00.000Z"
+}
+```
+
+**Validation** (failures return `400 VALIDATION_ERROR` with `details`):
+
+- `firstName`, `lastName`: trimmed, 1–100 characters, without null or unpaired surrogate characters, and with at least one visible character.
+- `email`: a valid address of at most 255 characters; it is trimmed and lower-cased.
+- `password` (new passwords): at least 12 characters and at most 72 bytes (the bcrypt limit); it cannot consist only of spaces or invisible characters.
+- `id` in the path: a UUID.
+- Unknown body fields and query parameters are rejected.
+
+Every write checks the requester's Admin access again inside its transaction; if it was removed while the request was in progress, nothing changes and the response is `403 FORBIDDEN`.
+
+Responses under `/users` are sent with `Cache-Control: no-store`. There is no endpoint that deletes a user; accounts are deactivated.
+
 ## 12.1 GET /users
 
 Returns a paginated list of users.
@@ -1200,13 +1230,15 @@ Returns a paginated list of users.
 
 Query parameters:
 
-| Parameter | Type | Required |
-|---|---|---|
-| page | integer | No |
-| limit | integer | No |
-| search | string | No |
-| role | ADMIN, MANAGER, EMPLOYEE | No |
-| status | ACTIVE, INACTIVE | No |
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| page | integer | No | 1–1000000, default 1 |
+| limit | integer | No | 1–100, default 20 |
+| search | string | No | Up to 255 characters; matches part of the first name, last name or email, ignoring case. Each field is matched on its own |
+| role | ADMIN, MANAGER, EMPLOYEE | No | Filter by role |
+| status | ACTIVE, INACTIVE | No | Filter by status |
+
+Users are sorted newest first. `totalPages` is `0` when nothing matches.
 
 Response: `200 OK`
 
@@ -1243,6 +1275,8 @@ Returns one user.
 
 **Access:** Admin
 
+Response: `200 OK` with the user object in `data`. An unknown id returns `404 RESOURCE_NOT_FOUND`.
+
 ## 12.3 POST /users
 
 Creates a new user.
@@ -1261,7 +1295,7 @@ Request:
 }
 ```
 
-Response: `201 Created`
+Response: `201 Created`. Unlike the other endpoints, the user object here has no `createdAt`.
 
 ```json
 {
@@ -1279,8 +1313,9 @@ Response: `201 Created`
 
 Rules:
 
-- Email must be unique.
-- Password must meet security requirements.
+- All five fields are required. The new account is ACTIVE.
+- Email must be unique; a duplicate returns `409 DUPLICATE_RESOURCE`.
+- Password must meet the requirements in 12.0.
 - Password must be hashed before storage.
 - Public registration is not supported.
 
@@ -1300,7 +1335,14 @@ Request:
 }
 ```
 
-Response: `200 OK`
+Response: `200 OK` with the updated user object.
+
+Rules:
+
+- At least one of `firstName`, `lastName` and `email` is required.
+- `role`, `status` and `password` cannot be changed here.
+- Changing the email does not revoke sessions.
+- An email used by another account returns `409 DUPLICATE_RESOURCE`; an unknown id `404 RESOURCE_NOT_FOUND`.
 
 ## 12.5 PATCH /users/:id/role
 
@@ -1318,7 +1360,14 @@ Request:
 
 Response: `200 OK`
 
-The new role must apply to subsequent protected requests.
+Response data is the updated user object.
+
+Rules:
+
+- The new role must apply to subsequent protected requests. Sessions are not revoked: access tokens carry no role, and the current role is read from the database on every request.
+- Changing your own role returns `409 INVALID_OPERATION`.
+- A change that would leave no active Admin returns `409 INVALID_OPERATION`.
+- An unknown id returns `404 RESOURCE_NOT_FOUND`.
 
 ## 12.6 PATCH /users/:id/status
 
@@ -1334,14 +1383,41 @@ Request:
 }
 ```
 
-Response: `200 OK`
+Response: `200 OK` with the updated user object.
 
 Rules:
 
+- Setting the current status again succeeds.
+- An Admin cannot deactivate their own account (`409 INVALID_OPERATION`).
+- Reactivation does not restore revoked sessions; the user must log in again.
+- An unknown id returns `404 RESOURCE_NOT_FOUND`.
 - Deactivated users cannot access protected functionality.
 - All active refresh sessions must be revoked when a user is deactivated.
-- The last active Admin cannot be deactivated.
+- The last active Admin cannot be deactivated (`409 INVALID_OPERATION`).
 - The backend must verify this rule transactionally to prevent concurrent changes from leaving the system without an active Admin.
+
+## 12.7 PATCH /users/:id/password
+
+Sets a new password for a user.
+
+**Access:** Admin
+
+Request:
+
+```json
+{
+  "password": "New-Password-123"
+}
+```
+
+Response: `200 OK` with the user object.
+
+Rules:
+
+- The password must meet the requirements in 12.0 and is hashed before storage.
+- All of the user's refresh sessions are revoked, so they must log in again with the new password. An access token already issued stays valid until it expires.
+- An Admin may reset their own password; their refresh sessions are revoked too.
+- An unknown id returns `404 RESOURCE_NOT_FOUND`.
 
 ---
 
@@ -1384,6 +1460,7 @@ Rules:
 | PATCH | /users/:id | Admin |
 | PATCH | /users/:id/role | Admin |
 | PATCH | /users/:id/status | Admin |
+| PATCH | /users/:id/password | Admin |
 
 ---
 

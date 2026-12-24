@@ -3,6 +3,9 @@ export type ErrorCode =
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
   | 'ACCOUNT_INACTIVE'
+  | 'RESOURCE_NOT_FOUND'
+  | 'DUPLICATE_RESOURCE'
+  | 'INVALID_OPERATION'
   | 'TOO_MANY_REQUESTS';
 
 export interface ErrorDetail {
