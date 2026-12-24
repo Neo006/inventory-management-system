@@ -546,6 +546,7 @@ Requirements:
 4. Current inventory balance must increase by the submitted quantity.
 5. The authenticated user must be recorded as the operation performer.
 6. If a supplier is provided, it must exist and be ACTIVE.
+7. A supplier may be provided with any reason, and need not be the product's supplier.
 
 ### 4.6.2 Stock Out
 
@@ -587,6 +588,8 @@ Products are created with an initial inventory balance of zero.
 Initial inventory must be added through a Stock In operation using the reason Initial Stock.
 
 This ensures that initial quantities are also recorded in inventory history.
+
+The reason Initial Stock is allowed only while the product has no stock movements of any kind.
 
 ### 4.6.4 Transaction Integrity
 

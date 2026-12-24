@@ -569,11 +569,12 @@ Stock operations must be transactional.
 2. Verify product status is ACTIVE.
 3. Verify supplier eligibility if a supplier is provided.
 4. Lock the product inventory balance.
-5. Read the current quantity.
-6. Calculate the new quantity.
-7. Update inventory balance.
-8. Insert stock movement history.
-9. Commit transaction.
+5. For the reason `INITIAL_STOCK`, verify that the product has no stock movements. The check follows the lock, so that concurrent requests cannot both pass it.
+6. Read the current quantity.
+7. Calculate the new quantity.
+8. Update inventory balance.
+9. Insert stock movement history.
+10. Commit transaction.
 
 If any step fails, the transaction must roll back.
 

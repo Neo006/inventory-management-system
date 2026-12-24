@@ -957,9 +957,20 @@ Rules:
 
 - Product must be ACTIVE.
 - Quantity must be a positive integer.
-- Supplier, if provided, must be ACTIVE.
+- Supplier, if provided, must be ACTIVE. It may be used with any reason and need not be the product's assigned supplier.
+- `INITIAL_STOCK` is allowed only while the product has no stock movements of any kind.
 - Previous and new balances must be recorded.
 - Balance update and movement creation must happen in one transaction.
+
+Errors:
+
+| Case | Response |
+|---|---|
+| Unknown or soft-deleted product | `404 RESOURCE_NOT_FOUND` |
+| Inactive product | `409 INVALID_OPERATION` |
+| Unknown supplier | `404 RESOURCE_NOT_FOUND` |
+| Inactive supplier | `409 INVALID_OPERATION` |
+| `INITIAL_STOCK` for a product that already has a stock movement | `409 INVALID_OPERATION` |
 
 ## 8.2 POST /stock/out
 
@@ -1018,6 +1029,8 @@ Rules:
 - Requested quantity cannot exceed available stock.
 - Stock cannot become negative.
 - Balance update and movement creation must happen in one transaction.
+
+An unknown or soft-deleted product returns `404 RESOURCE_NOT_FOUND`, and an inactive product `409 INVALID_OPERATION`.
 
 Insufficient stock response:
 
