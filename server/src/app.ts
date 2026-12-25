@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { requireJson } from './middleware/requireJson';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createCategoriesRouter } from './modules/categories/categories.routes';
+import { createDashboardRouter } from './modules/dashboard/dashboard.routes';
 import { createProductsRouter } from './modules/products/products.routes';
 import { createStockHistoryRouter } from './modules/stock-history/stock-history.routes';
 import { createStockRouter } from './modules/stock/stock.routes';
@@ -24,7 +25,7 @@ export function createApp(): Application {
   app.use(helmet());
   // These responses carry tokens, personal data or live stock levels. Set early, so that errors raised
   // while reading the request have it too.
-  const uncached = ['/api/v1/auth', '/api/v1/users', '/api/v1/suppliers', '/api/v1/stock'];
+  const uncached = ['/api/v1/auth', '/api/v1/users', '/api/v1/suppliers', '/api/v1/stock', '/api/v1/dashboard'];
   app.use(uncached, (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
@@ -50,6 +51,7 @@ export function createApp(): Application {
   // Before the stock router, so that a history read is authenticated only once.
   app.use('/api/v1/stock/history', createStockHistoryRouter());
   app.use('/api/v1/stock', createStockRouter());
+  app.use('/api/v1/dashboard', createDashboardRouter());
 
   app.use(notFoundHandler);
   app.use(errorHandler);
