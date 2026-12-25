@@ -18,6 +18,10 @@ export interface StockOperationResult {
   balance: { productId: string; quantity: number };
 }
 
+export interface StockCorrectionResult {
+  movement: StockMovementSummary & { correctsMovementId: string };
+}
+
 export interface StockBalance {
   productId: string;
   productName: string;

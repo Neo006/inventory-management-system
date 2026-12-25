@@ -72,6 +72,11 @@ export interface StockWriter {
   /** Locks the balance until commit, so that operations on one product run in turn. */
   lockBalance(productId: string): Promise<number | null>;
   hasMovements(productId: string): Promise<boolean>;
+  /** The parts a correction is derived from. Movements never change, so no lock is needed. */
+  findMovement(
+    id: string,
+  ): Promise<Pick<StockMovementSummary, 'productId' | 'type' | 'quantity'> | null>;
+  hasCorrection(movementId: string): Promise<boolean>;
   updateBalance(productId: string, quantity: number): Promise<void>;
   createMovement(data: Prisma.StockMovementUncheckedCreateInput): Promise<StockMovementSummary>;
 }
@@ -96,6 +101,16 @@ function stockWriter(tx: Prisma.TransactionClient): StockWriter {
     },
     hasMovements: async (productId) =>
       (await tx.stockMovement.findFirst({ where: { productId }, select: { id: true } })) !== null,
+    findMovement: (id) =>
+      tx.stockMovement.findUnique({
+        where: { id },
+        select: { productId: true, type: true, quantity: true },
+      }),
+    hasCorrection: async (movementId) =>
+      (await tx.stockMovement.findFirst({
+        where: { correctsMovementId: movementId },
+        select: { id: true },
+      })) !== null,
     updateBalance: async (productId, quantity) => {
       await tx.inventoryBalance.update({
         where: { productId },

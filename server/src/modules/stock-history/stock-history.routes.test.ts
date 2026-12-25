@@ -149,13 +149,4 @@ describe('history detail', () => {
     expect((await get('/abc')).status).toBe(400);
     expect(db.reads).toEqual([]);
   });
-
-  it('has no correction endpoint yet', async () => {
-    const res = await request(app)
-      .post(`${BASE}/${ID}/correction`)
-      .set('Authorization', `Bearer ${signAccessToken(OTHER_ID)}`)
-      .send({ reason: 'OTHER' });
-
-    expect(res.status).toBe(404);
-  });
 });

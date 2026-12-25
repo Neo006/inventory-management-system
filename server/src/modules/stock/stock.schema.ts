@@ -30,6 +30,13 @@ export const stockOutSchema = z.strictObject({
   notes,
 });
 
+// Only why: the product, direction and quantity come from the movement being corrected. Which
+// reasons fit depends on that direction, so the service checks it.
+export const stockCorrectionSchema = z.strictObject({
+  reason: z.enum([...STOCK_IN_REASONS, ...STOCK_OUT_REASONS]),
+  notes,
+});
+
 export const listBalancesQuerySchema = z.strictObject({
   ...listQueryShape,
   productId: productId.optional(),
@@ -39,3 +46,4 @@ export const listBalancesQuerySchema = z.strictObject({
 export type ListBalancesQuery = z.infer<typeof listBalancesQuerySchema>;
 export type StockInInput = z.infer<typeof stockInSchema>;
 export type StockOutInput = z.infer<typeof stockOutSchema>;
+export type StockCorrectionInput = z.infer<typeof stockCorrectionSchema>;

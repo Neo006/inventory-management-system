@@ -1261,12 +1261,28 @@ Request:
 }
 ```
 
-The correction quantity is derived from the original movement.
+`:id` is the UUID of the original movement.
+
+| Field | Required | Rules |
+|---|---|---|
+| `reason` | Yes | A reason allowed for the corrective direction (see below) |
+| `notes` | No | At most 2,000 characters after trimming. `null` or a blank value means none |
+
+Unknown fields, including `productId`, `quantity`, `type`, `supplierId` and `reference`, are rejected with `400 VALIDATION_ERROR`.
+
+The product and quantity are derived from the original movement.
 
 The correction direction is opposite to the original movement:
 
 - Original IN → corrective OUT.
 - Original OUT → corrective IN.
+
+The allowed reasons are those of the corrective direction, not of the original movement:
+
+- Corrective IN: the Stock In reasons in 8.1.
+- Corrective OUT: the Stock Out reasons in 8.2.
+
+`INITIAL_STOCK` cannot be used in practice: the product already has a movement, so the request fails with `409 INVALID_OPERATION`.
 
 Response: `201 Created`
 
@@ -1292,13 +1308,28 @@ Response: `201 Created`
 Rules:
 
 - Original movement must exist.
+- The product must be ACTIVE. An inactive product has to be reactivated before its movements can be corrected. Movements of a soft-deleted product cannot be corrected.
 - Original movement must not already have a correction.
+- A corrective movement can itself be corrected, once. This does not allow a second direct correction of the movement it corrected.
 - A movement cannot correct itself.
 - Corrective movements cannot create negative inventory.
 - Correction and balance update must occur in one transaction.
 - Original movement remains unchanged.
+- A corrective movement has no supplier and no reference.
 
-If a correction would produce a negative balance, the operation must fail with `409 INSUFFICIENT_STOCK`.
+Errors:
+
+| Case | Response |
+|---|---|
+| `:id` is not a UUID, or the body is invalid | `400 VALIDATION_ERROR` |
+| `reason` not allowed for the corrective direction | `400 VALIDATION_ERROR` |
+| Unknown movement | `404 RESOURCE_NOT_FOUND` |
+| Soft-deleted product | `404 RESOURCE_NOT_FOUND` |
+| Inactive product | `409 INVALID_OPERATION` |
+| Movement already corrected | `409 INVALID_OPERATION` |
+| `INITIAL_STOCK` as the reason of a corrective IN | `409 INVALID_OPERATION` |
+| Resulting stock would exceed `2147483647` | `409 INVALID_OPERATION` |
+| Resulting stock would be negative | `409 INSUFFICIENT_STOCK` |
 
 ---
 

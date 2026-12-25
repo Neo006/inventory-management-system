@@ -1,14 +1,24 @@
 import type { StockMovementType } from '@prisma/client';
 import { AppError } from '../../utils/appError';
+import { isPrismaError } from '../../utils/database';
 import { toPage } from '../../utils/pagination';
-import { MAX_STOCK_QUANTITY } from './stock.constants';
+import { MAX_STOCK_QUANTITY, STOCK_IN_REASONS, STOCK_OUT_REASONS } from './stock.constants';
 import {
   findBalancesRepository,
   StockWriter,
   withStockTransactionRepository,
 } from './stock.repository';
-import type { ListBalancesQuery, StockInInput, StockOutInput } from './stock.schema';
-import type { StockBalanceList, StockOperationResult } from './stock.types';
+import type {
+  ListBalancesQuery,
+  StockCorrectionInput,
+  StockInInput,
+  StockOutInput,
+} from './stock.schema';
+import type {
+  StockBalanceList,
+  StockCorrectionResult,
+  StockOperationResult,
+} from './stock.types';
 
 const notFound = (label: 'Product' | 'Supplier') =>
   new AppError(404, 'RESOURCE_NOT_FOUND', `${label} not found.`);
@@ -39,6 +49,39 @@ async function lockQuantity(stock: StockWriter, productId: string): Promise<numb
   return quantity;
 }
 
+/** Both checks need the locked quantity, so that concurrent requests cannot both pass. */
+async function assertCanReceive(
+  stock: StockWriter,
+  productId: string,
+  reason: string,
+  quantity: number,
+  previousStock: number,
+): Promise<void> {
+  if (reason === 'INITIAL_STOCK' && (await stock.hasMovements(productId))) {
+    throw invalidOperation('Initial stock can only be recorded before any stock movement.');
+  }
+  if (quantity > MAX_STOCK_QUANTITY - previousStock) {
+    throw invalidOperation('The resulting stock would exceed the maximum quantity.');
+  }
+}
+
+function assertCanRemove(quantity: number, previousStock: number): void {
+  if (quantity > previousStock) {
+    throw new AppError(409, 'INSUFFICIENT_STOCK', 'Insufficient stock for this operation.');
+  }
+}
+
+function assertReasonFits(type: StockMovementType, reason: string): void {
+  const allowed: readonly string[] = type === 'IN' ? STOCK_IN_REASONS : STOCK_OUT_REASONS;
+  if (!allowed.includes(reason)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Invalid request data.', [
+      { field: 'reason', message: `A corrective ${type} requires one of: ${allowed.join(', ')}` },
+    ]);
+  }
+}
+
+const alreadyCorrected = () => invalidOperation('Stock movement has already been corrected.');
+
 interface Movement {
   productId: string;
   userId: string;
@@ -50,6 +93,7 @@ interface Movement {
   supplierId?: string | null;
   reference?: string | null | undefined;
   notes?: string | null | undefined;
+  correctsMovementId?: string;
 }
 
 /** Writes the new balance and its history record, which must never exist apart. */
@@ -83,13 +127,7 @@ export function stockInService(
     if (supplierId) await assertSupplierActive(stock, supplierId);
 
     const previousStock = await lockQuantity(stock, productId);
-    // Checked under the lock, so that concurrent requests cannot both pass.
-    if (reason === 'INITIAL_STOCK' && (await stock.hasMovements(productId))) {
-      throw invalidOperation('Initial stock can only be recorded before any stock movement.');
-    }
-    if (quantity > MAX_STOCK_QUANTITY - previousStock) {
-      throw invalidOperation('The resulting stock would exceed the maximum quantity.');
-    }
+    await assertCanReceive(stock, productId, reason, quantity, previousStock);
 
     return applyMovement(stock, {
       productId,
@@ -115,9 +153,7 @@ export function stockOutService(
     await assertProductActive(stock, productId);
 
     const previousStock = await lockQuantity(stock, productId);
-    if (quantity > previousStock) {
-      throw new AppError(409, 'INSUFFICIENT_STOCK', 'Insufficient stock for this operation.');
-    }
+    assertCanRemove(quantity, previousStock);
 
     return applyMovement(stock, {
       productId,
@@ -131,4 +167,50 @@ export function stockOutService(
       notes,
     });
   });
+}
+
+/** Reverses a movement with a new one; the original is only read. */
+export async function createStockCorrectionService(
+  movementId: string,
+  { reason, notes }: StockCorrectionInput,
+  userId: string,
+): Promise<StockCorrectionResult> {
+  try {
+    return await withStockTransactionRepository(async (stock) => {
+      const original = await stock.findMovement(movementId);
+      if (!original) {
+        throw new AppError(404, 'RESOURCE_NOT_FOUND', 'Stock movement not found.');
+      }
+      const { productId, quantity } = original;
+      const type: StockMovementType = original.type === 'IN' ? 'OUT' : 'IN';
+      assertReasonFits(type, reason);
+      await assertProductActive(stock, productId);
+
+      const previousStock = await lockQuantity(stock, productId);
+      // Every correction of this movement needs the same lock, so one sees the other.
+      if (await stock.hasCorrection(movementId)) throw alreadyCorrected();
+      if (type === 'IN') {
+        await assertCanReceive(stock, productId, reason, quantity, previousStock);
+      } else {
+        assertCanRemove(quantity, previousStock);
+      }
+
+      const { movement } = await applyMovement(stock, {
+        productId,
+        userId,
+        type,
+        quantity,
+        previousStock,
+        newStock: type === 'IN' ? previousStock + quantity : previousStock - quantity,
+        reason,
+        notes,
+        correctsMovementId: movementId,
+      });
+      return { movement: { ...movement, correctsMovementId: movementId } };
+    });
+  } catch (error) {
+    // The unique index on the corrected movement, should anything get past the check.
+    if (isPrismaError(error, 'P2002')) throw alreadyCorrected();
+    throw error;
+  }
 }

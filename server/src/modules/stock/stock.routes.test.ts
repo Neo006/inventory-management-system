@@ -13,6 +13,8 @@ const db = vi.hoisted(() => ({
   supplierStatus: 'ACTIVE' as EntityStatus | null,
   quantity: 10,
   moved: false,
+  original: null as { productId: string; type: 'IN' | 'OUT'; quantity: number } | null,
+  corrected: false,
   writes: [] as object[],
   queries: [] as { filter: object; skip: number; take: number }[],
 }));
@@ -39,6 +41,8 @@ vi.mock('./stock.repository', () => ({
       lockSupplierStatus: async () => db.supplierStatus,
       lockBalance: async () => db.quantity,
       hasMovements: async () => db.moved,
+      findMovement: async () => db.original,
+      hasCorrection: async () => db.corrected,
       updateBalance: async (productId, quantity) => {
         db.writes.push({ balance: productId, quantity });
       },
@@ -84,6 +88,8 @@ beforeEach(() => {
   db.supplierStatus = 'ACTIVE';
   db.quantity = 10;
   db.moved = false;
+  db.original = { productId: PRODUCT, type: 'IN', quantity: 4 };
+  db.corrected = false;
   db.writes = [];
   db.queries = [];
 });
@@ -294,4 +300,96 @@ describe('GET /stock/balances', () => {
       expect(db.queries).toEqual([]);
     },
   );
+});
+
+describe('POST /api/v1/stock/history/:id/correction', () => {
+  const ORIGINAL = 'dddddddd-1111-4111-8111-111111111111';
+
+  const correct = (body: object = { reason: 'OTHER' }, id = ORIGINAL) =>
+    request(app)
+      .post(`/api/v1/stock/history/${id}/correction`)
+      .set('Authorization', `Bearer ${signAccessToken(USER)}`)
+      .send(body);
+
+  it.each([
+    ['IN', 'OUT', 6],
+    ['OUT', 'IN', 14],
+  ] as const)('reverses an %s movement with an %s one', async (original, type, newStock) => {
+    db.original = { productId: PRODUCT, type: original, quantity: 4 };
+
+    const res = await correct({ reason: 'OTHER', notes: ' Wrong count ' });
+
+    expect(res.status).toBe(201);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.data).toEqual({
+      movement: expect.objectContaining({
+        type,
+        quantity: 4,
+        previousStock: 10,
+        newStock,
+        correctsMovementId: ORIGINAL,
+      }),
+    });
+    expect(db.writes).toEqual([
+      { balance: PRODUCT, quantity: newStock },
+      expect.objectContaining({
+        userId: USER,
+        notes: 'Wrong count',
+        correctsMovementId: ORIGINAL,
+      }),
+    ]);
+  });
+
+  it.each(['MANAGER', 'EMPLOYEE'] as const)('is forbidden to %s', async (role) => {
+    db.role = role;
+
+    const res = await correct();
+
+    expect(res.status).toBe(403);
+    expect(db.writes).toEqual([]);
+  });
+
+  it('requires authentication', async () => {
+    const res = await request(app)
+      .post(`/api/v1/stock/history/${ORIGINAL}/correction`)
+      .send({ reason: 'OTHER' });
+
+    expect(res.status).toBe(401);
+  });
+
+  it.each([
+    ['no reason', {}],
+    ['an unknown reason', { reason: 'MISTAKE' }],
+    ['a quantity', { reason: 'OTHER', quantity: 1 }],
+    ['a type', { reason: 'OTHER', type: 'IN' }],
+    ['long notes', { reason: 'OTHER', notes: 'x'.repeat(2001) }],
+    ['a reason for the other direction', { reason: 'PURCHASE' }],
+  ])('rejects %s', async (_name, body) => {
+    const res = await correct(body);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    expect(db.writes).toEqual([]);
+  });
+
+  it('rejects an invalid movement id', async () => {
+    const res = await correct({ reason: 'OTHER' }, 'not-a-uuid');
+
+    expect(res.status).toBe(400);
+  });
+
+  it.each([
+    ['an unknown movement', () => (db.original = null), 404, 'RESOURCE_NOT_FOUND'],
+    ['a corrected movement', () => (db.corrected = true), 409, 'INVALID_OPERATION'],
+    ['an inactive product', () => (db.productStatus = 'INACTIVE'), 409, 'INVALID_OPERATION'],
+    ['a deleted product', () => (db.productStatus = 'DELETED'), 404, 'RESOURCE_NOT_FOUND'],
+    ['too little stock', () => (db.quantity = 3), 409, 'INSUFFICIENT_STOCK'],
+  ])('refuses %s', async (_name, arrange, status, code) => {
+    arrange();
+
+    const res = await correct();
+
+    expect([res.status, res.body.error.code]).toEqual([status, code]);
+    expect(db.writes).toEqual([]);
+  });
 });

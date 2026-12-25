@@ -124,6 +124,33 @@ describe.skipIf(!databaseUrl)('stock operations against PostgreSQL', () => {
     expect(await quantityOf(productId)).toBe(level);
   };
 
+  /** Starts a request while another transaction holds an uncommitted change. */
+  const whileUncommitted = async (
+    change: (tx: Prisma.TransactionClient) => Promise<unknown>,
+    start: () => PromiseLike<request.Response>,
+  ) => {
+    let pending: Promise<request.Response> | undefined;
+    await prisma.$transaction(
+      async (tx) => {
+        await change(tx);
+        const [own] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
+        pending = Promise.resolve(start());
+        // Commit only once the request is waiting for this very transaction.
+        await vi.waitFor(
+          async () => {
+            const [row] = await prisma.$queryRaw<{ waiting: number }[]>`
+              SELECT count(*)::int AS waiting FROM pg_stat_activity
+              WHERE ${own!.pid}::int = ANY(pg_blocking_pids(pid))`;
+            expect(row!.waiting).toBeGreaterThan(0);
+          },
+          { timeout: 3_000, interval: 20 },
+        );
+      },
+      { timeout: 15_000 },
+    );
+    return pending!;
+  };
+
   it('records stock in and stock out with the balance and history', async () => {
     const productId = await newProduct();
     const supplierId = await newSupplier();
@@ -235,33 +262,6 @@ describe.skipIf(!databaseUrl)('stock operations against PostgreSQL', () => {
   });
 
   describe('concurrency', () => {
-    /** Starts a request while another transaction holds an uncommitted change. */
-    const whileUncommitted = async (
-      change: (tx: Prisma.TransactionClient) => Promise<unknown>,
-      start: () => PromiseLike<request.Response>,
-    ) => {
-      let pending: Promise<request.Response> | undefined;
-      await prisma.$transaction(
-        async (tx) => {
-          await change(tx);
-          const [own] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS pid`;
-          pending = Promise.resolve(start());
-          // Commit only once the request is waiting for this very transaction.
-          await vi.waitFor(
-            async () => {
-              const [row] = await prisma.$queryRaw<{ waiting: number }[]>`
-                SELECT count(*)::int AS waiting FROM pg_stat_activity
-                WHERE ${own!.pid}::int = ANY(pg_blocking_pids(pid))`;
-              expect(row!.waiting).toBeGreaterThan(0);
-            },
-            { timeout: 3_000, interval: 20 },
-          );
-        },
-        { timeout: 15_000 },
-      );
-      return pending!;
-    };
-
     it('waits for the balance lock and then uses the committed quantity', async () => {
       const productId = await newProduct(10);
 
@@ -341,6 +341,209 @@ describe.skipIf(!databaseUrl)('stock operations against PostgreSQL', () => {
       expect(results.map((r) => r.status).sort()).toEqual([201, 409, 409, 409, 409, 409]);
       expect(await quantityOf(productId)).toBe(9);
       expect(await movementsOf(productId)).toHaveLength(1);
+    });
+  });
+
+  describe('corrections', () => {
+    const correct = (movementId: string, body: object = {}, role: UserRole = 'ADMIN') =>
+      request(app)
+        .post(`/api/v1/stock/history/${movementId}/correction`)
+        .set('Authorization', `Bearer ${sign(users[role])}`)
+        .send({ reason: 'OTHER', ...body });
+
+    const movementId = (res: request.Response): string => res.body.data.movement.id;
+
+    const movement = (id: string) => prisma.stockMovement.findUniqueOrThrow({ where: { id } });
+
+    const correctionsOf = (id: string) =>
+      prisma.stockMovement.findMany({ where: { correctsMovementId: id } });
+
+    it('reverses stock in and stock out and leaves the originals unchanged', async () => {
+      const productId = await newProduct();
+      const received = movementId(await stockIn(productId, 20));
+      const removed = movementId(await stockOut(productId, 5));
+      const originals = [await movement(received), await movement(removed)];
+
+      const undoRemoved = await correct(removed, { notes: 'Counted twice' });
+      const undoReceived = await correct(received);
+
+      expect(undoRemoved.status).toBe(201);
+      expect(undoRemoved.body.data.movement).toMatchObject({
+        type: 'IN',
+        quantity: 5,
+        previousStock: 15,
+        newStock: 20,
+        correctsMovementId: removed,
+      });
+      expect(undoReceived.body.data.movement).toMatchObject({
+        type: 'OUT',
+        quantity: 20,
+        previousStock: 20,
+        newStock: 0,
+        correctsMovementId: received,
+      });
+      expect(await movement(movementId(undoRemoved))).toMatchObject({
+        userId: users.ADMIN,
+        notes: 'Counted twice',
+        supplierId: null,
+        reference: null,
+      });
+      expect([await movement(received), await movement(removed)]).toEqual(originals);
+      expect(await quantityOf(productId)).toBe(0);
+
+      const details = await request(app)
+        .get(`/api/v1/stock/history/${received}`)
+        .set('Authorization', `Bearer ${sign(users.EMPLOYEE)}`);
+      expect(details.body.data.correctedByMovementId).toBe(movementId(undoReceived));
+    });
+
+    it('corrects a movement once, but lets the correction be corrected', async () => {
+      const productId = await newProduct();
+      const original = movementId(await stockIn(productId, 4));
+      const correction = movementId(await correct(original));
+
+      const again = await correct(original);
+      const reverted = await correct(correction);
+
+      expect([again.status, again.body.error.code]).toEqual([409, 'INVALID_OPERATION']);
+      expect(reverted.status).toBe(201);
+      expect(await correctionsOf(original)).toHaveLength(1);
+      expect(await quantityOf(productId)).toBe(4);
+    });
+
+    it('changes nothing when a correction is refused', async () => {
+      const productId = await newProduct();
+      const received = movementId(await stockIn(productId, 5));
+      await stockOut(productId, 3);
+      const inactive = await newProduct();
+      const ofInactive = movementId(await stockIn(inactive, 1));
+      await prisma.product.update({ where: { id: inactive }, data: { status: 'INACTIVE' } });
+      const full = await newProduct(5);
+      const fromFull = movementId(await stockOut(full, 5));
+      await prisma.inventoryBalance.update({
+        where: { productId: full },
+        data: { quantity: 2_147_483_647 },
+      });
+      const count = () => prisma.stockMovement.count({ where: { product: { categoryId } } });
+      const before = await count();
+
+      const results = [
+        await correct(received),
+        await correct(ofInactive),
+        await correct(fromFull),
+        await correct(randomUUID()),
+        await correct(received, {}, 'MANAGER'),
+        await correct(received, {}, 'EMPLOYEE'),
+      ];
+
+      expect(results.map((r) => [r.status, r.body.error.code])).toEqual([
+        [409, 'INSUFFICIENT_STOCK'],
+        [409, 'INVALID_OPERATION'],
+        [409, 'INVALID_OPERATION'],
+        [404, 'RESOURCE_NOT_FOUND'],
+        [403, 'FORBIDDEN'],
+        [403, 'FORBIDDEN'],
+      ]);
+      expect(await count()).toBe(before);
+      expect(await quantityOf(productId)).toBe(2);
+      expect(await quantityOf(inactive)).toBe(1);
+      expect(await quantityOf(full)).toBe(2_147_483_647);
+    });
+
+    it.each(['in', 'out'] as const)(
+      'rolls the balance back when the correction of a stock %s cannot be recorded',
+      async (direction) => {
+        const productId = await newProduct(10);
+        const original = movementId(
+          await (direction === 'in' ? stockIn(productId, 4) : stockOut(productId, 4)),
+        );
+        const before = await quantityOf(productId);
+
+        // No such user, so the insert that follows the balance update fails.
+        await expect(
+          service.createStockCorrectionService(original, { reason: 'OTHER' }, randomUUID()),
+        ).rejects.toThrow();
+
+        expect(await quantityOf(productId)).toBe(before);
+        expect(await correctionsOf(original)).toEqual([]);
+        expect((await correct(original)).status).toBe(201);
+      },
+    );
+
+    it('rolls back when the unique index finds a correction that the check missed', async () => {
+      const productId = await newProduct();
+      const original = movementId(await stockIn(productId, 6));
+
+      // Written without the balance lock, so the request cannot see it before inserting.
+      const res = await whileUncommitted(
+        (tx) =>
+          tx.stockMovement.create({
+            data: {
+              productId,
+              userId: users.ADMIN,
+              type: 'OUT',
+              quantity: 6,
+              previousStock: 6,
+              newStock: 0,
+              reason: 'OTHER',
+              correctsMovementId: original,
+            },
+          }),
+        () => correct(original),
+      );
+
+      expect([res.status, res.body.error.code]).toEqual([409, 'INVALID_OPERATION']);
+      expect(await quantityOf(productId)).toBe(6);
+      expect(await correctionsOf(original)).toHaveLength(1);
+    });
+
+    it.each(['in', 'out'] as const)(
+      'records one of many concurrent corrections of a stock %s',
+      async (direction) => {
+        const productId = await newProduct(100);
+        const original = movementId(
+          await (direction === 'in' ? stockIn(productId, 7) : stockOut(productId, 7)),
+        );
+
+        const results = await Promise.all(Array.from({ length: 8 }, () => correct(original)));
+
+        expect(results.map((r) => r.status).sort()).toEqual([201, ...Array<number>(7).fill(409)]);
+        expect(new Set(results.map((r) => r.body.error?.code))).toEqual(
+          new Set([undefined, 'INVALID_OPERATION']),
+        );
+        expect(await correctionsOf(original)).toHaveLength(1);
+        expect(await quantityOf(productId)).toBe(100);
+      },
+    );
+
+    it('does not take stock that concurrent stock outs are taking', async () => {
+      const productId = await newProduct();
+      const original = movementId(await stockIn(productId, 5));
+
+      const [correction, ...sales] = await Promise.all([
+        correct(original),
+        ...Array.from({ length: 5 }, () => stockOut(productId, 1)),
+      ]);
+
+      const sold = sales.filter((r) => r.status === 201).length;
+      // The correction needs all five, so it succeeds only if it comes before every sale.
+      expect(correction!.status).toBe(sold === 0 ? 201 : 409);
+      expect(await quantityOf(productId)).toBe(sold === 0 ? 0 : 5 - sold);
+      expect(await movementsOf(productId)).toHaveLength(sold === 0 ? 2 : 1 + sold);
+    });
+
+    it('waits for the balance lock and then uses the committed quantity', async () => {
+      const productId = await newProduct();
+      const original = movementId(await stockIn(productId, 10));
+
+      const res = await whileUncommitted(
+        (tx) => tx.inventoryBalance.update({ where: { productId }, data: { quantity: 2 } }),
+        () => correct(original),
+      );
+
+      expect(res.body.error.code).toBe('INSUFFICIENT_STOCK');
+      expect(await quantityOf(productId)).toBe(2);
+      expect(await correctionsOf(original)).toEqual([]);
     });
   });
 });
