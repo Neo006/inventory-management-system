@@ -375,9 +375,12 @@ The exact file organization may be adjusted when justified by implementation nee
 
 - Implement dashboard overview endpoint.
 - Calculate active product count.
+- Calculate total categories (active).
+- Calculate total suppliers (active).
 - Calculate total stock quantity.
 - Calculate low-stock count.
 - Calculate out-of-stock count.
+- Implement out-of-stock endpoint (`GET /dashboard/out-of-stock`).
 - Calculate total inventory cost value.
 - Retrieve recent stock movements.
 - Implement stock statistics.

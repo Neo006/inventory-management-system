@@ -281,7 +281,7 @@ The Dashboard provides an overview of warehouse activity.
 ### Requirements
 
 1. Dashboard statistics must be calculated using current database information.
-2. Inactive and soft-deleted products must not be included in active inventory statistics.
+2. Inactive and soft-deleted products must not be included in active inventory statistics. This does not apply to Recent Stock Movements and Stock In/Out Statistics, which report movement history.
 3. Stock quantities must reflect current inventory balances.
 4. Dashboard information must be available to all authenticated roles.
 5. Dashboard data must not allow users to modify inventory.
@@ -294,8 +294,15 @@ The Dashboard provides an overview of warehouse activity.
 4. Out of Stock Products are ACTIVE products with a current quantity equal to zero.
 5. Out of Stock is treated as a separate stock status and is not included in Low Stock Products.
 6. Total Inventory Cost Value is calculated as the sum of `cost_price × current_quantity` for ACTIVE products.
-7. INACTIVE and SOFT DELETED products must be excluded from active inventory statistics.
-8. All dashboard calculations must use current database information.
+7. Total Categories is the number of ACTIVE categories.
+8. Total Suppliers is the number of ACTIVE suppliers.
+9. The Low Stock Products List contains the products defined in rule 3, lowest quantity first.
+10. The Out of Stock Products List contains the products defined in rule 4.
+11. Both product lists are paginated, with at most 100 products per page.
+12. Recent Stock Movements are shown newest first, at most 100 at a time. They include corrective movements and the movements of INACTIVE and SOFT DELETED products, as Stock History does.
+13. Stock In and Stock Out Statistics are the total units moved in each direction, not the number of movements.
+14. The statistics include corrective movements and the movements of INACTIVE and SOFT DELETED products, so that the totals match Stock History. A corrected Stock In of 100 therefore counts as 100 in and 100 out.
+15. The statistics period is made of UTC calendar days, both ends included. A missing start date defaults to the first day of the current UTC month, and a missing end date to its last day, each independently. A start date later than the end date is rejected.
 
 ## 4.3 Products Management
 

@@ -280,7 +280,7 @@ Response: `200 OK`
 
 # 4. Dashboard
 
-All dashboard endpoints require authentication.
+All dashboard endpoints require authentication. Unknown or repeated query parameters and invalid values return `400 VALIDATION_ERROR`.
 
 ## 4.1 GET /dashboard/overview
 
@@ -295,6 +295,8 @@ Response: `200 OK`
   "success": true,
   "data": {
     "totalProducts": 150,
+    "totalCategories": 8,
+    "totalSuppliers": 14,
     "totalStockQuantity": 2450,
     "lowStockProducts": 12,
     "outOfStockProducts": 5,
@@ -306,14 +308,16 @@ Response: `200 OK`
 Calculation rules:
 
 - Total Products counts ACTIVE products.
+- Total Categories counts ACTIVE categories.
+- Total Suppliers counts ACTIVE suppliers.
 - Total Stock Quantity sums balances of ACTIVE products.
-- Low Stock counts products with quantity greater than zero and less than or equal to minimum_stock.
+- Low Stock counts ACTIVE products with quantity greater than zero and less than or equal to minimum_stock.
 - Out of Stock counts ACTIVE products with quantity equal to zero.
 - Total Inventory Cost Value sums cost_price multiplied by current quantity for ACTIVE products.
 
 ## 4.2 GET /dashboard/low-stock
 
-Returns products that have low inventory.
+Returns ACTIVE products with quantity greater than zero and less than or equal to minimum_stock.
 
 **Access:** Admin, Manager, Employee
 
@@ -321,8 +325,10 @@ Query parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| page | integer | No | Page number, default 1 |
-| limit | integer | No | Items per page, default 20 |
+| page | integer | No | Page number, default 1 (maximum 1000000) |
+| limit | integer | No | Items per page, default 20 (maximum 100) |
+
+Items are sorted by quantity ascending, then by product name and id. There are no sort parameters.
 
 Response: `200 OK`
 
@@ -359,7 +365,9 @@ Query parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| limit | integer | No | Number of records, default 10 |
+| limit | integer | No | Number of records, default 10 (maximum 100) |
+
+Movements are sorted newest first, then by id. Corrective movements and the movements of INACTIVE and soft-deleted products are included, as in stock history.
 
 Response: `200 OK`
 
@@ -398,8 +406,8 @@ Query parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
-| from | ISO date | No | Start date |
-| to | ISO date | No | End date |
+| from | date (`YYYY-MM-DD`) | No | First day to include |
+| to | date (`YYYY-MM-DD`) | No | Last day to include |
 
 Response: `200 OK`
 
@@ -417,7 +425,28 @@ Response: `200 OK`
 }
 ```
 
-If dates are omitted, the server uses the current calendar month.
+Calculation rules:
+
+- `stockIn` and `stockOut` are the sums of movement quantities (units) of type IN and OUT, not numbers of movements. Each is `0` when there are none.
+- Corrective movements and the movements of INACTIVE and soft-deleted products are included, so that the totals match stock history. A corrected Stock In of 100 counts as 100 in and 100 out.
+
+Date rules:
+
+- Dates are UTC calendar days, and both ends are inclusive, as in 9.1.
+- A missing `from` defaults to the first day of the current UTC month, and a missing `to` to its last day, each independently. `period` returns the dates used.
+- Any other format, a date that does not exist, or a `from` later than `to` returns `400 VALIDATION_ERROR`. This applies after the defaults, so a `from` after the current month needs a `to`.
+
+## 4.5 GET /dashboard/out-of-stock
+
+Returns ACTIVE products with quantity equal to zero.
+
+**Access:** Admin, Manager, Employee
+
+Query parameters: `page` and `limit`, as in 4.2.
+
+Response: `200 OK`, with the shape shown in 4.2, where `quantity` is always `0`.
+
+Items are sorted by product name ascending, then by id. There are no sort parameters.
 
 ---
 
@@ -1578,6 +1607,7 @@ Rules:
 | GET | /auth/me | Authenticated |
 | GET | /dashboard/overview | All roles |
 | GET | /dashboard/low-stock | All roles |
+| GET | /dashboard/out-of-stock | All roles |
 | GET | /dashboard/recent-movements | All roles |
 | GET | /dashboard/stock-statistics | All roles |
 | GET | /products | All roles |
