@@ -1,9 +1,14 @@
 import type { StockMovementType } from '@prisma/client';
 import { AppError } from '../../utils/appError';
+import { toPage } from '../../utils/pagination';
 import { MAX_STOCK_QUANTITY } from './stock.constants';
-import { StockWriter, withStockTransactionRepository } from './stock.repository';
-import type { StockInInput, StockOutInput } from './stock.schema';
-import type { StockOperationResult } from './stock.types';
+import {
+  findBalancesRepository,
+  StockWriter,
+  withStockTransactionRepository,
+} from './stock.repository';
+import type { ListBalancesQuery, StockInInput, StockOutInput } from './stock.schema';
+import type { StockBalanceList, StockOperationResult } from './stock.types';
 
 const notFound = (label: 'Product' | 'Supplier') =>
   new AppError(404, 'RESOURCE_NOT_FOUND', `${label} not found.`);
@@ -60,6 +65,12 @@ async function applyMovement(
     ...(notes !== undefined && { notes }),
   });
   return { movement: created, balance: { productId, quantity: newStock } };
+}
+
+export async function getBalancesService(query: ListBalancesQuery): Promise<StockBalanceList> {
+  const { page, limit, ...filter } = query;
+  const { items, totalItems } = await findBalancesRepository(filter, (page - 1) * limit, limit);
+  return toPage(items, totalItems, page, limit);
 }
 
 export function stockInService(

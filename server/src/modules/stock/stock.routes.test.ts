@@ -14,6 +14,7 @@ const db = vi.hoisted(() => ({
   quantity: 10,
   moved: false,
   writes: [] as object[],
+  queries: [] as { filter: object; skip: number; take: number }[],
 }));
 
 vi.mock('../auth/auth.repository', () => ({
@@ -28,6 +29,10 @@ vi.mock('../auth/auth.repository', () => ({
 }));
 
 vi.mock('./stock.repository', () => ({
+  findBalancesRepository: async (filter: object, skip: number, take: number) => {
+    db.queries.push({ filter, skip, take });
+    return { items: [], totalItems: 0 };
+  },
   withStockTransactionRepository: async (work: (s: StockWriter) => Promise<unknown>) =>
     work({
       lockProductStatus: async () => db.productStatus,
@@ -80,12 +85,16 @@ beforeEach(() => {
   db.quantity = 10;
   db.moved = false;
   db.writes = [];
+  db.queries = [];
 });
 
 describe.each(operations)('POST /stock/%s', (direction, body) => {
   it.each(['ADMIN', 'MANAGER', 'EMPLOYEE'] as const)('is allowed for %s', async (role) => {
     db.role = role;
-    expect((await send(direction, body)).status).toBe(201);
+    const res = await send(direction, body);
+
+    expect(res.status).toBe(201);
+    expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('requires an active, signed-in user', async () => {
@@ -243,4 +252,46 @@ describe('stock out', () => {
     expect((await send('out', { ...stockOut, ...change })).status).toBe(400);
     expect(db.writes).toEqual([]);
   });
+});
+
+describe('GET /stock/balances', () => {
+  const get = (query = '') =>
+    request(app)
+      .get(`/api/v1/stock/balances${query}`)
+      .set('Authorization', `Bearer ${signAccessToken(USER)}`);
+
+  it.each(['ADMIN', 'MANAGER', 'EMPLOYEE'] as const)('is allowed for %s', async (role) => {
+    db.role = role;
+    const res = await get();
+
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.body.data).toEqual({
+      items: [],
+      pagination: { page: 1, limit: 20, totalItems: 0, totalPages: 0 },
+    });
+  });
+
+  it('requires an active, signed-in user', async () => {
+    expect((await request(app).get('/api/v1/stock/balances')).status).toBe(401);
+    db.active = false;
+    expect((await get()).body.error.code).toBe('ACCOUNT_INACTIVE');
+    expect(db.queries).toEqual([]);
+  });
+
+  it('passes the filters on', async () => {
+    await get(`?page=2&limit=5&productId=${PRODUCT}&categoryId=${SUPPLIER}&search=%20wm%20`);
+
+    expect(db.queries).toEqual([
+      { filter: { productId: PRODUCT, categoryId: SUPPLIER, search: 'wm' }, skip: 5, take: 5 },
+    ]);
+  });
+
+  it.each(['page=0', 'limit=101', 'productId=1', 'categoryId=x', 'status=ACTIVE', 'sortBy=name'])(
+    'rejects the query %s',
+    async (query) => {
+      expect((await get(`?${query}`)).status).toBe(400);
+      expect(db.queries).toEqual([]);
+    },
+  );
 });

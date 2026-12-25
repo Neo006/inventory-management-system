@@ -1,4 +1,5 @@
 import type { StockMovementType } from '@prisma/client';
+import type { Page } from '../../utils/pagination';
 
 /** A movement as a stock operation returns it. */
 export interface StockMovementSummary {
@@ -16,3 +17,14 @@ export interface StockOperationResult {
   movement: StockMovementSummary;
   balance: { productId: string; quantity: number };
 }
+
+export interface StockBalance {
+  productId: string;
+  productName: string;
+  sku: string;
+  quantity: number;
+  minimumStock: number;
+  updatedAt: Date;
+}
+
+export type StockBalanceList = Page<StockBalance>;

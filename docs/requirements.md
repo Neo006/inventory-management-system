@@ -659,7 +659,7 @@ The system must maintain a complete history of inventory movements.
 - Filter by Movement Type.
 - Filter by User.
 - Filter by Date Range.
-- Sort by Date.
+- Sort by date in descending order (newest first).
 - Pagination.
 
 ### Requirements

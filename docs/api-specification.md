@@ -1061,6 +1061,10 @@ Insufficient stock response:
 
 # 9. Stock History
 
+## 9.0 Common Rules
+
+- Responses under `/stock` are sent with `Cache-Control: no-store`, including errors.
+
 ## 9.1 GET /stock/history
 
 Returns stock movement history.
@@ -1076,10 +1080,18 @@ Query parameters:
 | productId | UUID | No | Filter by product |
 | userId | UUID | No | Filter by user |
 | type | IN or OUT | No | Movement type |
-| reason | string | No | Movement reason |
-| from | ISO date | No | Start date |
-| to | ISO date | No | End date |
+| reason | string | No | Movement reason: one of the Stock In or Stock Out reasons in section 8 |
+| from | date (`YYYY-MM-DD`) | No | First day to include |
+| to | date (`YYYY-MM-DD`) | No | Last day to include |
 | search | string | No | Search by product name or SKU |
+
+`page` defaults to `1` (maximum `1000000`) and `limit` to `20` (maximum `100`). `search` ignores letter case and surrounding spaces and is at most 255 characters; a blank value is ignored. Unknown or repeated parameters and invalid values return `400 VALIDATION_ERROR`.
+
+Date filters:
+
+- Dates are UTC calendar days, and both ends are inclusive: from `00:00:00.000Z` on `from` through the end of `to`.
+- Either parameter may be used alone. `from` and `to` may be the same day.
+- Any other format, a date that does not exist, or a `from` later than `to` returns `400 VALIDATION_ERROR`.
 
 Response: `200 OK`
 
@@ -1125,7 +1137,9 @@ Response: `200 OK`
 }
 ```
 
-History must be ordered by creation timestamp descending by default.
+`supplier`, `reference`, `notes` and `correctsMovementId` are `null` when there is none. Product, user and supplier details are their current values. Movements of soft-deleted products are included.
+
+History is ordered by creation timestamp descending (newest first). Movements with the same timestamp are ordered by `id`, so that pages stay stable. There are no sort parameters.
 
 ## 9.2 GET /stock/history/:id
 
@@ -1133,7 +1147,42 @@ Returns one stock movement, including its correction relationship where applicab
 
 **Access:** Admin, Manager, Employee
 
-Response: `200 OK`
+Response: `200 OK`. `data` is one movement with the fields of an item in 9.1, plus `correctedByMovementId`:
+
+- `correctsMovementId`: the movement that this one corrects, or `null`.
+- `correctedByMovementId`: the movement that corrects this one, or `null`. It is returned by this endpoint only.
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "uuid",
+    "product": {
+      "id": "uuid",
+      "name": "Wireless Mouse",
+      "sku": "WM-001"
+    },
+    "user": {
+      "id": "uuid",
+      "firstName": "John",
+      "lastName": "Smith"
+    },
+    "type": "IN",
+    "quantity": 20,
+    "previousStock": 0,
+    "newStock": 20,
+    "reason": "PURCHASE",
+    "supplier": null,
+    "reference": "INV-2026-001",
+    "notes": null,
+    "correctsMovementId": null,
+    "correctedByMovementId": null,
+    "createdAt": "2026-12-01T10:30:00.000Z"
+  }
+}
+```
+
+An unknown movement returns `404 RESOURCE_NOT_FOUND`, and an `id` that is not a UUID `400 VALIDATION_ERROR`.
 
 ---
 
@@ -1145,6 +1194,8 @@ Returns current inventory balances.
 
 **Access:** Admin, Manager, Employee
 
+Responses are sent with `Cache-Control: no-store`, including errors.
+
 Query parameters:
 
 | Parameter | Type | Required |
@@ -1154,6 +1205,8 @@ Query parameters:
 | productId | UUID | No |
 | categoryId | UUID | No |
 | search | string | No |
+
+`page`, `limit` and `search` follow the rules in 9.1; `search` matches product name or SKU. Unknown or repeated parameters and invalid values return `400 VALIDATION_ERROR`.
 
 Response: `200 OK`
 
@@ -1181,7 +1234,9 @@ Response: `200 OK`
 }
 ```
 
-Normal balance listings exclude soft-deleted products.
+Normal balance listings exclude soft-deleted products, even when `productId` names one. ACTIVE and INACTIVE products are both included, and items do not carry the product status.
+
+Items are sorted by product name ascending, then by product id. Letter case and accents sort according to the database collation. There are no sort parameters.
 
 ---
 

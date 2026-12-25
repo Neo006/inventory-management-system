@@ -1,6 +1,7 @@
 import { EntityStatus, Prisma, ProductStatus } from '@prisma/client';
 import prisma from '../../lib/prisma';
-import type { StockMovementSummary } from './stock.types';
+import { escapeLike } from '../../utils/database';
+import type { StockBalance, StockMovementSummary } from './stock.types';
 
 const MOVEMENT_SUMMARY = {
   id: true,
@@ -12,6 +13,56 @@ const MOVEMENT_SUMMARY = {
   reason: true,
   createdAt: true,
 } satisfies Prisma.StockMovementSelect;
+
+export interface BalanceFilter {
+  productId?: string | undefined;
+  categoryId?: string | undefined;
+  search?: string | undefined;
+}
+
+/** One page of balances by product name, without soft-deleted products, and the match count. */
+export async function findBalancesRepository(
+  { productId, categoryId, search }: BalanceFilter,
+  skip: number,
+  take: number,
+): Promise<{ items: StockBalance[]; totalItems: number }> {
+  const contains = search
+    ? { contains: escapeLike(search), mode: 'insensitive' as const }
+    : null;
+  const where: Prisma.InventoryBalanceWhereInput = {
+    ...(productId && { productId }),
+    product: {
+      status: { not: 'DELETED' },
+      ...(categoryId && { categoryId }),
+      ...(contains && { OR: [{ name: contains }, { sku: contains }] }),
+    },
+  };
+  const [rows, totalItems] = await prisma.$transaction([
+    prisma.inventoryBalance.findMany({
+      where,
+      skip,
+      take,
+      // The id keeps pages stable between equal names.
+      orderBy: [{ product: { name: 'asc' } }, { productId: 'asc' }],
+      select: {
+        productId: true,
+        quantity: true,
+        updatedAt: true,
+        product: { select: { name: true, sku: true, minimumStock: true } },
+      },
+    }),
+    prisma.inventoryBalance.count({ where }),
+  ]);
+  const items = rows.map(({ productId, quantity, updatedAt, product }) => ({
+    productId,
+    productName: product.name,
+    sku: product.sku,
+    quantity,
+    minimumStock: product.minimumStock,
+    updatedAt,
+  }));
+  return { items, totalItems };
+}
 
 /** Stock reads and writes, valid only inside the transaction that holds the locks. */
 export interface StockWriter {

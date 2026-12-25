@@ -10,6 +10,7 @@ import { requireJson } from './middleware/requireJson';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createCategoriesRouter } from './modules/categories/categories.routes';
 import { createProductsRouter } from './modules/products/products.routes';
+import { createStockHistoryRouter } from './modules/stock-history/stock-history.routes';
 import { createStockRouter } from './modules/stock/stock.routes';
 import { createSuppliersRouter } from './modules/suppliers/suppliers.routes';
 import { createUsersRouter } from './modules/users/users.routes';
@@ -21,9 +22,10 @@ export function createApp(): Application {
   // First, so that CORS preflights are logged too.
   app.use(accessLog);
   app.use(helmet());
-  // These responses carry tokens or personal data. Set early, so that errors raised
+  // These responses carry tokens, personal data or live stock levels. Set early, so that errors raised
   // while reading the request have it too.
-  app.use(['/api/v1/auth', '/api/v1/users', '/api/v1/suppliers'], (_req, res, next) => {
+  const uncached = ['/api/v1/auth', '/api/v1/users', '/api/v1/suppliers', '/api/v1/stock'];
+  app.use(uncached, (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
   });
@@ -45,6 +47,8 @@ export function createApp(): Application {
   app.use('/api/v1/categories', createCategoriesRouter());
   app.use('/api/v1/products', createProductsRouter());
   app.use('/api/v1/suppliers', createSuppliersRouter());
+  // Before the stock router, so that a history read is authenticated only once.
+  app.use('/api/v1/stock/history', createStockHistoryRouter());
   app.use('/api/v1/stock', createStockRouter());
 
   app.use(notFoundHandler);
