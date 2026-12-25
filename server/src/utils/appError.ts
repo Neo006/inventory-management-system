@@ -7,6 +7,7 @@ export type ErrorCode =
   | 'DUPLICATE_RESOURCE'
   | 'INVALID_OPERATION'
   | 'RESOURCE_IN_USE'
+  | 'INSUFFICIENT_STOCK'
   | 'TOO_MANY_REQUESTS';
 
 export interface ErrorDetail {

@@ -902,6 +902,14 @@ Stock operations change inventory quantities and create immutable history record
 
 All stock operations must be transactional.
 
+## 8.0 Common Rules
+
+- `quantity` is an integer from `1` to `2147483647`.
+- `reference` is optional, at most 150 characters.
+- `notes` is optional, at most 2,000 characters.
+- `reference` and `notes` are trimmed, and their limits apply to the trimmed value. `null` or a blank value means none.
+- Unknown fields are rejected with `400 VALIDATION_ERROR`.
+
 ## 8.1 POST /stock/in
 
 Adds inventory.
@@ -957,6 +965,7 @@ Rules:
 
 - Product must be ACTIVE.
 - Quantity must be a positive integer.
+- `supplierId` is optional and may be `null`.
 - Supplier, if provided, must be ACTIVE. It may be used with any reason and need not be the product's assigned supplier.
 - `INITIAL_STOCK` is allowed only while the product has no stock movements of any kind.
 - Previous and new balances must be recorded.
@@ -971,6 +980,7 @@ Errors:
 | Unknown supplier | `404 RESOURCE_NOT_FOUND` |
 | Inactive supplier | `409 INVALID_OPERATION` |
 | `INITIAL_STOCK` for a product that already has a stock movement | `409 INVALID_OPERATION` |
+| Resulting stock would exceed `2147483647` | `409 INVALID_OPERATION` |
 
 ## 8.2 POST /stock/out
 
@@ -1027,6 +1037,7 @@ Rules:
 - Product must be ACTIVE.
 - Quantity must be a positive integer.
 - Requested quantity cannot exceed available stock.
+- `supplierId` is not accepted.
 - Stock cannot become negative.
 - Balance update and movement creation must happen in one transaction.
 
