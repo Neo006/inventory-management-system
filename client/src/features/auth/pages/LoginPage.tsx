@@ -18,11 +18,11 @@ export function LoginPage(): ReactElement {
   const message = reason === 'none' || reason === 'logout' ? null : REASONS[reason];
 
   return (
-    <main>
+    <>
       <h1>{t('pages.login')}</h1>
       {message && <p role="status">{t(message)}</p>}
       {!session.canRefresh && <p role="status">{t('session.cannotRefresh')}</p>}
       <LoginForm />
-    </main>
+    </>
   );
 }

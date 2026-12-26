@@ -2,6 +2,8 @@ import { createInstance, type i18n } from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
 import en from '../locales/en/translation.json';
+import hy from '../locales/hy/translation.json';
+import ru from '../locales/ru/translation.json';
 
 export const LANGUAGE_STORAGE_KEY = 'ims.language';
 export const DEFAULT_LANGUAGE = 'en';
@@ -9,6 +11,8 @@ export const DEFAULT_LANGUAGE = 'en';
 // Adding a language means adding its translation file here.
 export const resources = {
   en: { translation: en },
+  hy: { translation: hy },
+  ru: { translation: ru },
 } as const;
 
 export type Language = keyof typeof resources;

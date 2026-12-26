@@ -944,6 +944,8 @@ Error responses must not expose sensitive implementation details.
 
 - Responsive interface.
 - Consistent navigation.
+- Signed-in pages share one layout with a header, a user menu and the main navigation.
+- The navigation is a collapsible sidebar on wide screens and a drawer on smaller ones. It offers User Management to Admin only.
 - Clear validation messages.
 - Loading states.
 - Empty states.
@@ -952,8 +954,9 @@ Error responses must not expose sensitive implementation details.
 
 ## 9.6 Localization
 
-- The user interface must support multiple languages. English is the initial language; Armenian and Russian will be added later.
-- The user can switch the language from the header.
+- The user interface supports English, Armenian and Russian. English is the default.
+- The user can switch the language from the header of the application layout, and on the login page.
+- The layout and navigation, including their accessibility labels, are translated into all supported languages.
 - The selected language persists in the browser.
 - Data entered by users is not translated.
 

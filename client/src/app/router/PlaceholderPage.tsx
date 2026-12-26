@@ -11,9 +11,9 @@ export function PlaceholderPage({ page }: PlaceholderPageProps): ReactElement {
   const { t } = useTranslation();
 
   return (
-    <main>
+    <>
       <h1>{t(`pages.${page}`)}</h1>
       <p>{t('placeholder.description')}</p>
-    </main>
+    </>
   );
 }

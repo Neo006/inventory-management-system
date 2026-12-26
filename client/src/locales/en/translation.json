@@ -75,5 +75,23 @@
     "more": "Only the first matches are shown. Type to narrow the search.",
     "results_one": "{{count}} match",
     "results_other": "{{count}} matches"
+  },
+  "language": {
+    "label": "Language",
+    "name": "English"
+  },
+  "navigation": {
+    "label": "Main navigation",
+    "title": "Menu",
+    "toggle": "Toggle navigation",
+    "skip": "Skip to content"
+  },
+  "userMenu": {
+    "label": "Account menu for {{name}}"
+  },
+  "roles": {
+    "ADMIN": "Admin",
+    "MANAGER": "Manager",
+    "EMPLOYEE": "Employee"
   }
 }

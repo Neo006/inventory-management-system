@@ -1,0 +1,159 @@
+.skip-link {
+  position: absolute;
+  z-index: var(--z-popup);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  transform: translateY(-200%);
+
+  &:focus {
+    transform: translateY(var(--space-2));
+  }
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+
+  &__notice {
+    margin: 0;
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-warning);
+  }
+
+  &__body {
+    display: flex;
+    flex: 1;
+  }
+
+  &__sidebar {
+    flex-shrink: 0;
+    width: 15rem;
+    padding: var(--space-4) var(--space-3);
+    border-right: 1px solid var(--color-border);
+    background: var(--color-surface);
+
+    // `display` above would otherwise override the attribute.
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  // Lets wide content, such as a table, scroll instead of stretching the page.
+  &__main {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+
+  &__title {
+    // Keeps a readable width: the actions wrap to a new line instead.
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--color-text);
+    font-weight: var(--font-weight-bold);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+}
+
+.auth-header {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-2) var(--space-4);
+}
+
+.language-switcher {
+  width: auto;
+}
+
+.sidebar {
+  &__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__link {
+    display: block;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    text-decoration: none;
+
+    &:hover {
+      background: var(--color-background);
+    }
+
+    &[aria-current='page'] {
+      background: var(--color-background);
+      color: var(--color-primary);
+      font-weight: var(--font-weight-bold);
+    }
+  }
+}
+
+.user-menu {
+  position: relative;
+
+  &__name {
+    max-width: 10rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__panel {
+    position: absolute;
+    z-index: var(--z-popup);
+    right: 0;
+    width: max-content;
+    min-width: 12rem;
+    max-width: calc(100vw - 2 * var(--space-4));
+    margin-top: var(--space-1);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &__identity {
+    display: flex;
+    flex-direction: column;
+    overflow-wrap: anywhere;
+  }
+}
+
+.modal--drawer {
+  justify-content: flex-start;
+  padding: 0;
+
+  .modal__dialog {
+    max-width: min(18rem, 85%);
+    height: 100%;
+    padding: var(--space-4);
+    border-radius: 0;
+  }
+}

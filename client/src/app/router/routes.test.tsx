@@ -1,16 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSessionLock } from '../../features/auth/session/sessionLock';
-import { createSessionManager } from '../../features/auth/session/sessionManager';
 import type { Role } from '../../features/auth/types';
-import { createI18n } from '../../lib/i18n';
 import { createFakeServer, makeUser, type FakeServer } from '../../test/fakeAuthServer';
-import { createFakeWebLocks } from '../../test/fakeTabs';
-import { AppProviders } from '../providers/AppProviders';
-import { routes } from './routes';
+import { renderAt } from '../../test/renderApp';
 
 let server: FakeServer;
 
@@ -23,21 +17,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderAt(path: string) {
-  const router = createMemoryRouter(routes, { initialEntries: [path] });
-  const session = createSessionManager({
-    lock: createSessionLock({ webLocks: createFakeWebLocks(), indexedDb: null }),
-    createChannel: () => null,
-  });
-
-  render(
-    <AppProviders i18n={createI18n()} session={session}>
-      <RouterProvider router={router} />
-    </AppProviders>,
-  );
-  return { router, session };
-}
-
 function renderAs(role: Role, path: string) {
   server.update('anna', { role });
   server.signIn('anna');
@@ -46,6 +25,11 @@ function renderAs(role: Role, path: string) {
 
 const heading = (name: string): Promise<HTMLElement> =>
   screen.findByRole('heading', { level: 1, name });
+
+async function signOut(): Promise<void> {
+  await userEvent.click(screen.getByRole('button', { name: /^Account menu/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+}
 
 async function signIn(email = 'anna@example.com', password = 'secret'): Promise<void> {
   const user = userEvent.setup();
@@ -110,7 +94,7 @@ describe('signed in', () => {
     const { router } = renderAs('EMPLOYEE', '/products');
     await heading('Products');
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await signOut();
     await heading('Sign in');
     await signIn();
 
@@ -123,9 +107,11 @@ describe('signed in', () => {
     await heading('Products');
     server.failNext('/auth/logout', [500, 'INTERNAL_SERVER_ERROR']);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await signOut();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Sign out failed');
+    expect(
+      await screen.findByText('Sign out failed. You are still signed in.'),
+    ).toBeVisible();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Products' }),
     ).toBeInTheDocument();

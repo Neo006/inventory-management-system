@@ -10,6 +10,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from './Button';
+import { classNames } from './classNames';
 
 const FOCUSABLE = [
   'a[href]',
@@ -30,6 +31,10 @@ export interface ModalProps {
   /** ID of the element that describes the dialog. */
   describedBy?: string;
   footer?: ReactNode;
+  /** Added to the backdrop, for a variant such as a drawer. */
+  className?: string;
+  /** Whether a click outside the dialog closes it. */
+  closeOnBackdrop?: boolean;
   children: ReactNode;
 }
 
@@ -44,6 +49,8 @@ export function Modal({
   role = 'dialog',
   describedBy,
   footer,
+  className,
+  closeOnBackdrop = false,
   children,
 }: ModalProps): ReactElement {
   const { t } = useTranslation();
@@ -125,7 +132,15 @@ export function Modal({
   }, [opener]);
 
   return createPortal(
-    <div ref={backdropRef} className="modal">
+    <div
+      ref={backdropRef}
+      className={classNames('modal', className)}
+      onClick={(event) => {
+        if (closeOnBackdrop && dismissible && event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+    >
       <div
         ref={dialogRef}
         className="modal__dialog"

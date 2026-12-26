@@ -463,10 +463,10 @@ If neither mechanism works (for example, IndexedDB is blocked), the client never
 
 ## 5.6 Localization
 
-- i18next and react-i18next. English (`en`) is the initial and fallback language; Armenian (`hy`) and Russian (`ru`) will be added later.
+- i18next and react-i18next. The supported languages are English (`en`), Armenian (`hy`) and Russian (`ru`). English is the default and fallback language.
 - All user-visible UI text, including accessibility labels, page titles and validation messages, comes from the files in `locales/`.
 - Adding a language means adding its translation files and one entry in the list of supported languages.
-- The header and the login page have a language switcher. The choice is stored in `localStorage` as `ims.language`; a missing, unsupported or unreadable value falls back to English. The browser language is not detected.
+- The header and the login page have a language switcher, which names each language in that language. The choice is stored in `localStorage` as `ims.language`; a missing, unsupported or unreadable value falls back to English. The browser language is not detected.
 - The `lang` attribute of the document follows the selected language.
 - Sentences are not built by joining translated fragments, and counts use i18next plural rules.
 - Zod schemas return translation keys, so that visible errors change with the language.
@@ -477,6 +477,9 @@ If neither mechanism works (for example, IndexedDB is blocked), the client never
 
 - Light theme, with design tokens for colours, spacing and typography.
 - Responsive layout. The sidebar can be collapsed, becomes a drawer on small screens and is usable with a keyboard and a screen reader.
+- Protected pages are rendered inside `MainLayout`, which holds the header, the main navigation and the page content. The login page uses `AuthLayout`.
+- The header holds the navigation toggle, the application name, the language switcher and the user menu, which shows the user's name, email and role and the logout.
+- From a width of 64rem the navigation is a sidebar that can be collapsed. Below it, the navigation is a modal drawer that closes with Escape, its close button, a click outside, navigation or widening the screen. The Users link is shown to Admin only.
 - Modals and drawers manage focus and close with Escape.
 - Dates and times are shown in UTC and labelled as such.
 - Money is shown in AMD, formatted from the API's decimal string without floating-point arithmetic.

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
 import { ToastProvider } from '../../components/shared/toast/ToastProvider';
-import { SessionBar } from '../../features/auth/components/SessionBar';
 import { safeReturnPath } from '../../features/auth/session/returnPath';
 import {
   useSession,
@@ -53,7 +52,6 @@ export function RequireAuth(): ReactElement {
   return (
     <Fragment key={session.user.id}>
       <ToastProvider>
-        <SessionBar />
         <Outlet />
       </ToastProvider>
     </Fragment>
