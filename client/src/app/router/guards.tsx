@@ -2,6 +2,7 @@ import { Fragment, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 
+import { ToastProvider } from '../../components/shared/toast/ToastProvider';
 import { SessionBar } from '../../features/auth/components/SessionBar';
 import { safeReturnPath } from '../../features/auth/session/returnPath';
 import {
@@ -48,11 +49,13 @@ export function RequireAuth(): ReactElement {
     return <Navigate to="/login" replace state={state} />;
   }
 
-  // The key discards the page state of a previous user.
+  // The key discards the page state and notifications of a previous user.
   return (
     <Fragment key={session.user.id}>
-      <SessionBar />
-      <Outlet />
+      <ToastProvider>
+        <SessionBar />
+        <Outlet />
+      </ToastProvider>
     </Fragment>
   );
 }

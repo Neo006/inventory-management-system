@@ -47,6 +47,33 @@
     "timeout": "The server took too long to respond.",
     "tooManyRequests": "Too many attempts. Try again later.",
     "sessionBusy": "Another tab is using the session. Try again.",
-    "generic": "Something went wrong. Try again."
+    "generic": "Something went wrong. Try again.",
+    "invalidValue": "Enter a valid value."
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "empty": "Nothing to show.",
+    "loading": "Loading…",
+    "notifications": "Notifications",
+    "retry": "Try again"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{totalPages}}",
+    "items_one": "{{count}} item",
+    "items_other": "{{count}} items"
+  },
+  "select": {
+    "placeholder": "Type to search",
+    "clear": "Clear {{label}}",
+    "noResults": "No matches.",
+    "failed": "The options could not be loaded.",
+    "more": "Only the first matches are shown. Type to narrow the search.",
+    "results_one": "{{count}} match",
+    "results_other": "{{count}} matches"
   }
 }
