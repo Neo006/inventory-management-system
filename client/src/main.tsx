@@ -1,5 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
+
+import { AppProviders } from './app/providers/AppProviders';
+import { routes } from './app/router/routes';
+import { createI18n } from './lib/i18n';
+import './styles/main.scss';
 
 const rootElement = document.getElementById('root');
 
@@ -7,5 +13,13 @@ if (!rootElement) {
   throw new Error('Root element #root was not found');
 }
 
-// Providers and routes are added in the next Phase 8 steps.
-createRoot(rootElement).render(<StrictMode />);
+const i18n = createI18n();
+const router = createBrowserRouter(routes);
+
+createRoot(rootElement).render(
+  <StrictMode>
+    <AppProviders i18n={i18n}>
+      <RouterProvider router={router} />
+    </AppProviders>
+  </StrictMode>,
+);

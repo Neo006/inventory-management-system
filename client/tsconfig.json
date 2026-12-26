@@ -9,6 +9,7 @@
     "jsx": "react-jsx",
     "types": ["vite/client"],
     "isolatedModules": true,
+    "resolveJsonModule": true,
     "skipLibCheck": true,
     "noEmit": true
   },

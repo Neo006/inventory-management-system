@@ -1,0 +1,22 @@
+{
+  "app": {
+    "title": "Inventory Management System"
+  },
+  "pages": {
+    "login": "Sign in",
+    "dashboard": "Dashboard",
+    "products": "Products",
+    "categories": "Categories",
+    "suppliers": "Suppliers",
+    "stock": "Inventory",
+    "stockHistory": "Stock history",
+    "stockIn": "Stock in",
+    "stockOut": "Stock out",
+    "users": "Users",
+    "forbidden": "Access denied",
+    "notFound": "Page not found"
+  },
+  "placeholder": {
+    "description": "This page is not implemented yet."
+  }
+}
