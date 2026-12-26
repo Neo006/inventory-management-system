@@ -950,6 +950,13 @@ Error responses must not expose sensitive implementation details.
 - Error states.
 - Confirmation dialogs for destructive actions.
 
+## 9.6 Localization
+
+- The user interface must support multiple languages. English is the initial language; Armenian and Russian will be added later.
+- The user can switch the language from the header.
+- The selected language persists in the browser.
+- Data entered by users is not translated.
+
 ---
 
 # 10. Acceptance Criteria

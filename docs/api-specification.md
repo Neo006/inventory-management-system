@@ -103,7 +103,16 @@ Production:
 }
 ```
 
-The `details` field is optional and may contain field-specific validation errors.
+The `details` field is optional and may contain field-specific validation errors, each in this shape:
+
+```json
+{
+  "field": "quantity",
+  "message": "Description of the problem."
+}
+```
+
+`field` is the dot-separated path of the invalid value. It is an empty string when the error concerns the input as a whole.
 
 ## 2.4 Common Error Codes
 

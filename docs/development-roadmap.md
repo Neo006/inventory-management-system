@@ -42,6 +42,8 @@ The project will follow these principles:
 | Routing           | React Router          |
 | Server State      | TanStack Query        |
 | Styling           | SCSS                  |
+| Frontend Forms    | React Hook Form, Zod  |
+| Localization      | i18next, react-i18next |
 | Backend           | Node.js               |
 | Backend Framework | Express               |
 | Backend Language  | TypeScript            |
@@ -401,21 +403,50 @@ The exact file organization may be adjusted when justified by implementation nee
 
 ### Tasks
 
+The details are defined in `architecture.md`, section 5.
+
+#### Tooling
+
+- Add the Vite and test configuration, `index.html` and `client/.env.example`.
+- Add a TypeScript type-check script (`vite build` does not check types).
+- Configure ESLint and Prettier for the client.
+
+#### Foundation
+
 - Configure React Router.
 - Configure TanStack Query.
 - Configure SCSS structure.
 - Create global styles.
-- Define design tokens.
+- Define design tokens (light theme).
+- Set up i18next and react-i18next with English translation files.
+
+#### Authentication and Session
+
+- Configure the API client (`fetch` wrapper).
+- Configure authentication state handling with a memory-only access token.
+- Implement login, logout, token refresh and session restore on reload.
+- Implement per-tab single-flight refresh and the cross-tab lock with its IndexedDB fallback.
+- Create a minimal login page.
+- Implement protected and role-based routes, and separate forbidden and not-found pages.
+
+#### Components and Layout
+
 - Create reusable UI components.
-- Create application layout.
-- Create sidebar navigation.
-- Create header.
-- Create loading states.
-- Create error states.
-- Create reusable tables.
-- Create reusable form components.
-- Configure API client.
-- Configure authentication state handling.
+- Create reusable form components (React Hook Form and Zod v4).
+- Create reusable tables, pagination and a searchable select.
+- Create a modal, a confirmation dialog and toast notifications.
+- Create loading, empty and error states.
+- Create the application layout with placeholder pages.
+- Create an accessible, collapsible sidebar navigation.
+- Create the header with the user menu, logout and language switcher.
+
+#### Tests
+
+- API client.
+- Session handling, including the cross-tab lock (IndexedDB tests use `fake-indexeddb`, a development dependency).
+- Route guards.
+- Shared components.
+- Language selection and persistence.
 
 ### Suggested Frontend Structure
 
@@ -435,9 +466,11 @@ client/src/
 │   ├── categories/
 │   ├── suppliers/
 │   ├── stock/
+│   ├── stock-history/
 │   └── users/
 ├── hooks/
 ├── lib/
+├── locales/
 ├── styles/
 ├── types/
 └── main.tsx
@@ -450,7 +483,10 @@ client/src/
 - Global styles are configured.
 - Reusable components are available.
 - API client handles authentication and errors.
-- Protected frontend routes work.
+- A user can log in, reload the page and log out.
+- Protected frontend routes work, with separate forbidden and not-found pages.
+- All UI text comes from translation files, and the selected language persists.
+- Tests, type check and production build pass.
 
 ---
 
@@ -462,11 +498,7 @@ client/src/
 
 #### Authentication
 
-- Login page.
-- Authentication state.
-- Logout functionality.
-- Refresh token handling.
-- Protected routes.
+- Refine the login page. The session flow itself is built in Phase 8.
 
 #### Dashboard
 
@@ -504,7 +536,7 @@ client/src/
 - Stock In form.
 - Stock Out form.
 - Inventory balance view.
-- Stock movement history.
+- Stock movement history. The user filter is shown to Admin only, because only Admin can list users.
 - Movement details.
 - Stock correction interface for Admin.
 
@@ -515,6 +547,7 @@ client/src/
 - Edit user form.
 - Role assignment.
 - Account activation and deactivation.
+- Password reset.
 
 ### Completion Criteria
 

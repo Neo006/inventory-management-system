@@ -46,6 +46,9 @@ The project is intended as a portfolio-quality full-stack application. Code must
 - React Router
 - TanStack Query
 - SCSS
+- React Hook Form
+- Zod (with `@hookform/resolvers`)
+- i18next and react-i18next
 
 ## Backend
 
@@ -203,9 +206,11 @@ client/src/
 │   ├── categories/
 │   ├── suppliers/
 │   ├── stock/
+│   ├── stock-history/
 │   └── users/
 ├── hooks/
 ├── lib/
+├── locales/
 ├── styles/
 ├── types/
 └── main.tsx
@@ -214,6 +219,8 @@ client/src/
 Keep feature-specific components, hooks, API functions, and types close to their feature.
 
 Avoid putting all application logic into global components or utility files.
+
+All user-visible UI text must come from translation files.
 
 ---
 

@@ -82,8 +82,14 @@ The application must follow these principles:
 | React Router | Client-side routing |
 | TanStack Query | Server state management |
 | SCSS | Styling |
+| React Hook Form | Form state |
+| Zod (v4) | Frontend form validation |
+| @hookform/resolvers | Connects Zod schemas to React Hook Form |
+| i18next and react-i18next | Internationalization |
 | Vitest | Unit and component testing |
 | React Testing Library | Component testing |
+| @testing-library/user-event and jest-dom | User interaction and DOM assertions |
+| fake-indexeddb (development only) | IndexedDB implementation for tests |
 
 ## 2.2 Backend
 
@@ -120,11 +126,14 @@ inventory-management-system/
 ├── client/
 │   ├── public/
 │   ├── src/
-│   │   ├── assets/
+│   │   ├── app/
+│   │   │   ├── router/
+│   │   │   ├── providers/
+│   │   │   └── layouts/
+│   │   │
 │   │   ├── components/
-│   │   │   ├── common/
-│   │   │   ├── layout/
-│   │   │   └── ui/
+│   │   │   ├── ui/
+│   │   │   └── shared/
 │   │   │
 │   │   ├── features/
 │   │   │   ├── auth/
@@ -138,11 +147,10 @@ inventory-management-system/
 │   │   │
 │   │   ├── hooks/
 │   │   ├── lib/
-│   │   ├── routes/
+│   │   ├── locales/
+│   │   │   └── en/
 │   │   ├── styles/
 │   │   ├── types/
-│   │   ├── utils/
-│   │   ├── App.tsx
 │   │   └── main.tsx
 │   │
 │   └── package.json
@@ -165,7 +173,7 @@ inventory-management-system/
 │   │   │   ├── stock-history/
 │   │   │   └── users/
 │   │   │
-│   │   ├── middlewares/
+│   │   ├── middleware/
 │   │   ├── utils/
 │   │   ├── types/
 │   │   ├── app.ts
@@ -328,24 +336,27 @@ Examples:
 - StockOutForm.
 - StockHistoryTable.
 
-### Common Components
+### UI and Shared Components
 
-Common components provide reusable UI functionality.
+`components/ui` holds basic building blocks, and `components/shared` holds reusable compositions of them.
 
 Examples:
 
 - Button.
 - Input.
 - Modal.
-- Select.
+- Select and searchable select.
 - Table.
 - Pagination.
-- LoadingSpinner.
 - ConfirmDialog.
+- Toast notifications.
+- Loading, empty and error states.
+
+The searchable select searches on the server, because list endpoints return at most 100 items.
 
 ### Layout Components
 
-Layout components provide the application's shared visual structure.
+Layout components live in `app/layouts` and provide the application's shared visual structure.
 
 Examples:
 
@@ -382,6 +393,94 @@ React Router manages application navigation.
 Protected routes must prevent unauthenticated users from accessing authenticated application pages.
 
 Role-based UI restrictions must improve the user experience but must never replace backend authorization.
+
+| Route | Access |
+|---|---|
+| `/login` | Signed-out users |
+| `/` (dashboard), `/products`, `/categories`, `/suppliers` | All roles |
+| `/stock`, `/stock/history`, `/stock/in`, `/stock/out` | All roles |
+| `/users` | Admin |
+| `/forbidden` | Signed-in users |
+| Any other URL (`*`) | Public |
+
+- A signed-out visitor to a protected route is sent to `/login`, and after login back to that route. Only internal paths are accepted as return targets.
+- A signed-in user whose role does not allow a route is sent to `/forbidden`.
+- `/forbidden` and the not-found page are separate pages. An unknown URL shows the not-found page and never `/forbidden`.
+- No protected route or redirect is decided while the session is still being restored.
+
+## 5.5 API Client and Session
+
+### API Client
+
+A small wrapper around `fetch`:
+
+- Adds the base URL from `VITE_API_URL`, the Bearer header and, for `/auth` requests, credentials.
+- Turns error responses into a typed error with `status`, `code` and `details`.
+- On a `401` from a protected endpoint, refreshes once and replays the request once. Login and refresh are never replayed.
+
+The server rejects a `401` request before acting on it, so the single replay is safe. Mutations are otherwise never retried automatically.
+
+In development the client and API are both opened on `localhost`, so that the `SameSite=Strict` cookie is sent. The client origin must equal `CLIENT_URL`.
+
+### Session Rules
+
+- The access token is held in memory only.
+- On page load the client calls `/auth/refresh`, then `/auth/me`.
+- Each tab has at most one refresh in progress; concurrent callers share its result.
+- Login, refresh and logout run under one cross-tab lock, so that their cookie changes cannot overlap.
+- Tabs announce login and logout to each other. A logout or a change of user clears the access token and the cached server data.
+- `401 UNAUTHORIZED` or `403 ACCOUNT_INACTIVE` from refresh ends the session. `429`, a server error, a timeout or a network error does not; the user can retry.
+- `403 ACCOUNT_INACTIVE` from any request ends the session.
+- `403 FORBIDDEN` from a protected resource, and returning to the window, re-fetch `/auth/me`, because the role may have changed.
+- Logout with an expired access token refreshes first, because logout requires a valid token. That refresh runs inside the lock the logout already holds; the lock is not requested again, as this would deadlock. If logout fails, the user stays signed in and is told so.
+
+### Cross-Tab Lock
+
+The server treats a reused refresh token as theft and revokes all of the user's sessions, so two tabs must never refresh with the same cookie.
+
+The Web Locks API is used where available. Otherwise a lease is kept in IndexedDB: database `ims-auth`, object store `locks`, key `session`, value `{ owner, expiresAt }`. `owner` is a new random ID for every acquisition.
+
+| Setting | Value |
+|---|---|
+| Lease lifetime | 30 seconds |
+| Renewal interval | 5 seconds |
+| Timeout of an `/auth` request | 15 seconds |
+| Retry delay while waiting | 200 to 400 ms, random |
+| Longest wait for the lock | 45 seconds, then offer a retry |
+
+- **Atomic acquisition:** one `readwrite` transaction reads the record and writes the new lease only if there is none or it is stale. Nothing else is awaited inside the transaction, and the lease counts as acquired only when the transaction completes.
+- **Expiry:** a lease is stale when `expiresAt` has passed, or lies further ahead than one lease lifetime (the clock was changed).
+- **Renewal:** the holder extends `expiresAt` in a `readwrite` transaction, only while `owner` is still its own. It renews immediately before sending a request, and sends nothing if the lease was lost.
+- **Release:** the holder deletes the record, only while `owner` is its own. If a request got no response (timeout or network error), the lease is not released but left to expire, because the server may still be processing it.
+- **Stale-lock recovery:** a lease left by a closed or crashed tab is taken over once stale. Closing or reloading a page does not release it early.
+
+If neither mechanism works (for example, IndexedDB is blocked), the client never calls `/auth/refresh`. Login still works, but the session ends when the access token expires or the page is reloaded, and the UI says so. A logout after expiry only clears the client, and the user is told that the server session was not revoked.
+
+**Known limits:**
+
+- A browser can freeze or heavily throttle a background tab for longer than the lease lifetime. Another tab may then take over while the first request is still in progress. The IndexedDB lease is therefore weaker than Web Locks.
+- With either mechanism, if a page is reloaded or a response is lost during a refresh, the client may keep the old cookie. Its next use revokes all of the user's sessions. Removing this risk requires a backend change.
+
+## 5.6 Localization
+
+- i18next and react-i18next. English (`en`) is the initial and fallback language; Armenian (`hy`) and Russian (`ru`) will be added later.
+- All user-visible UI text, including accessibility labels, page titles and validation messages, comes from the files in `locales/`.
+- Adding a language means adding its translation files and one entry in the list of supported languages.
+- The header and the login page have a language switcher. The choice is stored in `localStorage` as `ims.language`; a missing, unsupported or unreadable value falls back to English. The browser language is not detected.
+- The `lang` attribute of the document follows the selected language.
+- Sentences are not built by joining translated fragments, and counts use i18next plural rules.
+- Zod schemas return translation keys, so that visible errors change with the language.
+- Server error messages are not shown. The UI chooses its own text from `error.code`, with more specific text per action where needed. Field errors in `details` are attached to their fields with translated text.
+- Data entered by users, such as product names and notes, is not translated.
+
+## 5.7 UI Conventions
+
+- Light theme, with design tokens for colours, spacing and typography.
+- Responsive layout. The sidebar can be collapsed, becomes a drawer on small screens and is usable with a keyboard and a screen reader.
+- Modals and drawers manage focus and close with Escape.
+- Dates and times are shown in UTC and labelled as such.
+- Money is shown in AMD, formatted from the API's decimal string without floating-point arithmetic.
+- Destructive actions ask for confirmation, and actions report success or failure with a toast notification.
 
 ---
 
@@ -806,9 +905,25 @@ Frontend tests must cover:
 - Reusable components.
 - Forms and validation.
 - User interactions.
-- Protected routes.
+- Protected, forbidden and not-found routes.
 - Role-based UI visibility.
-- Loading and error states.
+- Loading, empty and error states.
+- The API client and session handling.
+- Language selection and persistence.
+
+### Cross-Tab Lock Tests
+
+- Two contenders acquiring at the same time: exactly one succeeds.
+- A waiter proceeds after release, and no two refresh requests are ever in progress together.
+- Renewal keeps a lease beyond its original lifetime.
+- A stale lease is taken over, and a live one is not.
+- After a takeover, the former owner can neither renew nor release the lease.
+- A holder that lost its lease before sending sends no request.
+- A request without a response leaves the lease to expire.
+- Several simultaneous `401` responses in one tab cause one refresh.
+- Without either lock mechanism, refresh is never called.
+
+The timing tests use fake timers. jsdom provides neither Web Locks nor IndexedDB. Tests run the IndexedDB lease code against `fake-indexeddb`, and substitute a test double for Web Locks. Behaviour in two real browser tabs is also checked manually.
 
 ## 13.4 Critical Business Rules
 
@@ -847,7 +962,7 @@ The backend environment configuration may include:
 
 The frontend environment configuration may include:
 
-- VITE_API_URL.
+- VITE_API_URL: the API base URL including `/api/v1`, for example `http://localhost:5000/api/v1`.
 
 Environment files must be excluded from Git.
 
