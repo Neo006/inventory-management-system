@@ -170,6 +170,11 @@ export function createFakeServer(users: SessionUser[] = [makeUser('anna')]) {
             }
             return reply({ message: 'Logged out successfully.' });
           }
+          // The categories page reads its list when a test opens it.
+          if (path === '/categories') {
+            const pagination = { page: 1, limit: 20, totalItems: 0, totalPages: 0 };
+            return reply({ items: [], pagination });
+          }
           return reply(path === '/auth/me' ? user : { by: user.id });
         };
 

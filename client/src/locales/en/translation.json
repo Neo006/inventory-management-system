@@ -48,7 +48,8 @@
     "tooManyRequests": "Too many attempts. Try again later.",
     "sessionBusy": "Another tab is using the session. Try again.",
     "generic": "Something went wrong. Try again.",
-    "invalidValue": "Enter a valid value."
+    "invalidValue": "Enter a valid value.",
+    "forbidden": "You do not have permission to do this."
   },
   "common": {
     "cancel": "Cancel",
@@ -93,5 +94,64 @@
     "ADMIN": "Admin",
     "MANAGER": "Manager",
     "EMPLOYEE": "Employee"
+  },
+  "categories": {
+    "new": "New category",
+    "tableCaption": "Category list",
+    "search": "Search by name",
+    "statusFilter": "Status",
+    "allStatuses": "All statuses",
+    "empty": "There are no categories yet.",
+    "noMatches": "No categories match.",
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "columns": {
+      "name": "Name",
+      "description": "Description",
+      "products": "Products",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "delete": "Delete",
+      "editNamed": "Edit {{name}}",
+      "activateNamed": "Activate {{name}}",
+      "deactivateNamed": "Deactivate {{name}}",
+      "deleteNamed": "Delete {{name}}"
+    },
+    "form": {
+      "createTitle": "New category",
+      "editTitle": "Edit category",
+      "name": "Name",
+      "description": "Description",
+      "create": "Create",
+      "save": "Save"
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate category",
+      "deactivateMessage": "“{{name}}” can no longer be assigned to products. Products that already use it keep it.",
+      "deleteTitle": "Delete category",
+      "deleteMessage": "Delete “{{name}}” permanently? This cannot be undone."
+    },
+    "toast": {
+      "created": "Category created.",
+      "updated": "Category updated.",
+      "activated": "Category activated.",
+      "deactivated": "Category deactivated.",
+      "deleted": "Category deleted."
+    },
+    "errors": {
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Use at most 150 characters.",
+      "duplicate": "A category with this name already exists.",
+      "descriptionTooLong": "The description is too long.",
+      "notFound": "This category no longer exists.",
+      "inUse": "Products still use this category, possibly deleted ones, so it cannot be deleted. You can deactivate it instead."
+    }
   }
 }
