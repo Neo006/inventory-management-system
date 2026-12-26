@@ -5,12 +5,21 @@ export interface ApiErrorDetail {
 }
 
 /**
- * Every failed request is reported as an `ApiError`. `code` is the server's error code,
+ * The error for a request that did not return data. `code` is the server's error code,
  * or one of these when the server's error format is not available:
  *
- * - `NETWORK_ERROR` (status 0): no response was received.
- * - `TIMEOUT` (status 0): the request was given up on; the server may still process it.
+ * - `NETWORK_ERROR` (status 0): the request or the reading of its response failed.
+ * - `TIMEOUT` (status 0): an `/auth` request was given up on; the server may still
+ *   process it.
  * - `INVALID_RESPONSE`: the response was not in the documented format.
+ *
+ * The session lock uses it too (status 0): `LOCK_UNAVAILABLE`, `LOCK_TIMEOUT` and
+ * `LOCK_LOST`. The request concerned was not sent.
+ *
+ * Not everything a request can throw is wrapped. A cancellation through the caller's
+ * `signal` is passed on as its abort reason (by default an `AbortError`), and an error
+ * from preparing the request, such as a body that cannot be serialized, is thrown as
+ * it is.
  *
  * `message` is for debugging only. The UI chooses its own text from `code`.
  */

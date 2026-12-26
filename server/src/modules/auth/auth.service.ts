@@ -96,21 +96,29 @@ export async function refreshService(presentedToken: unknown): Promise<SessionTo
   return result;
 }
 
-/** Revokes the session of the presented cookie, if it belongs to the signed-in user. */
-export async function logoutService(userId: string, presentedToken: unknown): Promise<void> {
+/**
+ * Revokes the session of the presented cookie, if it belongs to the signed-in user.
+ * Resolves whether the response should clear the cookie. It must not when the browser may
+ * hold someone else's: another user can have signed in while this logout was on its way,
+ * and a request without a cookie has nothing to clear.
+ */
+export async function logoutService(userId: string, presentedToken: unknown): Promise<boolean> {
+  if (presentedToken === undefined) return false;
   const parsed = refreshTokenSchema.safeParse(presentedToken);
-  if (!parsed.success) return;
+  if (!parsed.success) return true;
   const tokenHash = hashRefreshToken(parsed.data);
 
-  await withLockedUserRepository(userId, async (sessions) => {
+  return withLockedUserRepository(userId, async (sessions) => {
     const stored = await sessions.findToken(tokenHash);
-    if (!stored || stored.userId !== userId) return;
-    if (stored.expiresAt.getTime() <= Date.now()) return;
+    if (!stored) return true;
+    if (stored.userId !== userId) return false;
+    if (stored.expiresAt.getTime() <= Date.now()) return true;
 
     // Already rotated, possibly by a thief or a concurrent refresh: the replacement
     // cannot be identified, so every session ends.
     if (stored.revokedAt) await sessions.revokeAllTokens();
     else await sessions.revokeToken(stored.id);
+    return true;
   });
 }
 

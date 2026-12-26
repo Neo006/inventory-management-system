@@ -261,7 +261,7 @@ Response: `200 OK`
 
 The server must revoke the current refresh session and clear the refresh token cookie.
 
-A request without the cookie succeeds. If the cookie holds an unexpired token that was already revoked, for example because it was rotated elsewhere, all of the user's refresh sessions are revoked. Access tokens are stateless, so one already issued stays valid until it expires.
+A request without the cookie succeeds. The cookie is left in place, not cleared, when it belongs to another user (who can have signed in on the same browser while the logout was on its way), and no clearing cookie is sent when the request had none. Neither case revokes anything. If the cookie holds an unexpired token that was already revoked, for example because it was rotated elsewhere, all of the user's refresh sessions are revoked. Access tokens are stateless, so one already issued stays valid until it expires.
 
 ## 3.4 GET /auth/me
 

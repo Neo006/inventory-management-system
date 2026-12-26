@@ -497,20 +497,35 @@ describe('POST /auth/logout', () => {
   it('succeeds without a cookie', async () => {
     const current = await session();
 
-    expect((await logout(current.accessToken)).status).toBe(200);
+    const res = await logout(current.accessToken);
+
+    expect(res.status).toBe(200);
+    expect(setCookie(res)).toBe('');
     expect(activeTokens()).toHaveLength(1);
   });
 
-  it("does not revoke another user's session", async () => {
+  it("neither revokes another user's session nor clears their cookie", async () => {
     db.users.push(
       makeUser({ id: '22222222-2222-4222-8222-222222222222', email: 'other@test.local' }),
     );
     const mine = await session();
     const theirs = await login({ email: 'other@test.local', password: PASSWORD });
 
-    await logout(mine.accessToken, tokenFrom(theirs));
+    const res = await logout(mine.accessToken, tokenFrom(theirs));
 
+    expect(res.status).toBe(200);
+    expect(setCookie(res)).toBe('');
     expect(activeTokens()).toHaveLength(2);
+    expect((await refresh(tokenFrom(theirs))).status).toBe(200);
+  });
+
+  it.each(['not-a-token', 'A'.repeat(43)])('clears a cookie that is no session: %s', async (cookie) => {
+    const current = await session();
+
+    const res = await logout(current.accessToken, cookie);
+
+    expect(res.status).toBe(200);
+    expect(setCookie(res)).toContain('refreshToken=;');
   });
 
   it('requires an access token', async () => {

@@ -387,3 +387,27 @@ describe('unauthorized handler', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('error observer', () => {
+  it('is told about every failed attempt and its token', async () => {
+    fetchMock.mockResolvedValueOnce(fail(401, 'UNAUTHORIZED'));
+    fetchMock.mockResolvedValueOnce(fail(403, 'FORBIDDEN'));
+    let token = 'old';
+    const onError = vi.fn();
+    const client = createApiClient({
+      getAccessToken: () => token,
+      onUnauthorized: async () => {
+        token = 'new';
+        return true;
+      },
+      onError,
+    });
+
+    await expect(client.get('/users')).rejects.toMatchObject({ status: 403 });
+
+    expect(onError.mock.calls).toEqual([
+      [expect.objectContaining({ status: 401 }), { path: '/users', accessToken: 'old' }],
+      [expect.objectContaining({ status: 403 }), { path: '/users', accessToken: 'new' }],
+    ]);
+  });
+});

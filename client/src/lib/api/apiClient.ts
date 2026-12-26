@@ -24,10 +24,18 @@ export interface UnauthorizedContext {
  */
 export type UnauthorizedHandler = (context: UnauthorizedContext) => Promise<boolean>;
 
+export interface ApiErrorContext {
+  path: ApiPath;
+  /** The token the failed request was sent with. */
+  accessToken: string | null;
+}
+
 export interface ApiClientOptions {
   baseUrl?: string;
   getAccessToken?: () => string | null;
   onUnauthorized?: UnauthorizedHandler;
+  /** Told about every failed attempt, including one that is then replayed. */
+  onError?: (error: ApiError, context: ApiErrorContext) => void;
 }
 
 export interface RequestOptions {
@@ -156,6 +164,7 @@ export function createApiClient({
   baseUrl = import.meta.env.VITE_API_URL,
   getAccessToken = () => null,
   onUnauthorized,
+  onError,
 }: ApiClientOptions = {}): ApiClient {
   if (!baseUrl) {
     throw new Error('VITE_API_URL is not set');
@@ -189,14 +198,21 @@ export function createApiClient({
         init.credentials = 'include';
       }
 
-      const data = await send(
-        url,
-        init,
-        options.signal,
-        isAuthPath ? AUTH_REQUEST_TIMEOUT_MS : undefined,
-      );
-      // The shape of `data` is defined by the API specification, not checked here.
-      return data as T;
+      try {
+        const data = await send(
+          url,
+          init,
+          options.signal,
+          isAuthPath ? AUTH_REQUEST_TIMEOUT_MS : undefined,
+        );
+        // The shape of `data` is defined by the API specification, not checked here.
+        return data as T;
+      } catch (error) {
+        if (error instanceof ApiError) {
+          onError?.(error, { path, accessToken });
+        }
+        throw error;
+      }
     };
 
     const currentToken = (): string | null =>

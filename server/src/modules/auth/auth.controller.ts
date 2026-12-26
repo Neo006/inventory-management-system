@@ -33,8 +33,8 @@ export async function refreshController(req: Request, res: Response): Promise<vo
 }
 
 export async function logoutController(req: Request, res: Response): Promise<void> {
-  await logoutService(currentUser(req).id, readRefreshCookie(req));
-  clearRefreshCookie(res);
+  const clearCookie = await logoutService(currentUser(req).id, readRefreshCookie(req));
+  if (clearCookie) clearRefreshCookie(res);
   res.json({ success: true, data: { message: 'Logged out successfully.' } });
 }
 

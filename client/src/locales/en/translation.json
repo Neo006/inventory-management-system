@@ -18,5 +18,35 @@
   },
   "placeholder": {
     "description": "This page is not implemented yet."
+  },
+  "login": {
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "errors": {
+      "email": "Enter a valid email address.",
+      "passwordRequired": "Enter your password.",
+      "passwordTooLong": "The password is too long.",
+      "credentials": "The email or password is incorrect.",
+      "invalid": "Check the email and password."
+    }
+  },
+  "session": {
+    "restoring": "Restoring your session…",
+    "restoreFailed": "Your session could not be restored.",
+    "retry": "Try again",
+    "logout": "Sign out",
+    "logoutFailed": "Sign out failed. You are still signed in.",
+    "expired": "Your session has ended. Sign in again.",
+    "accountInactive": "This account is inactive.",
+    "notRevoked": "You are signed out on this device, but the session on the server was not revoked.",
+    "cannotRefresh": "This browser cannot keep you signed in. The session ends when it expires or the page is reloaded."
+  },
+  "errors": {
+    "network": "The server could not be reached.",
+    "timeout": "The server took too long to respond.",
+    "tooManyRequests": "Too many attempts. Try again later.",
+    "sessionBusy": "Another tab is using the session. Try again.",
+    "generic": "Something went wrong. Try again."
   }
 }
