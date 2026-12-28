@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../../components/ui/Button';
 import { Table, type TableColumn } from '../../../components/ui/Table';
+import { localizedDescription, localizedName, useLanguage } from '../../../lib/localized';
 import type { Category } from '../types';
 
 interface CategoryTableProps {
@@ -26,13 +27,20 @@ export function CategoryTable({
   onDelete,
 }: CategoryTableProps): ReactElement {
   const { t } = useTranslation();
+  const language = useLanguage();
 
   const columns: TableColumn<Category>[] = [
-    { key: 'name', header: t('categories.columns.name'), cell: (row) => row.name },
+    {
+      key: 'name',
+      header: t('categories.columns.name'),
+      cell: (row) => localizedName(row, language),
+    },
     {
       key: 'description',
       header: t('categories.columns.description'),
-      cell: (row) => <div className="description">{row.description}</div>,
+      cell: (row) => (
+        <div className="description">{localizedDescription(row, language)}</div>
+      ),
     },
     {
       key: 'products',
@@ -57,7 +65,7 @@ export function CategoryTable({
       header: t('categories.columns.actions'),
       align: 'end',
       cell: (row) => {
-        const { name } = row;
+        const name = localizedName(row, language);
         const active = row.status === 'ACTIVE';
         return (
           <div className="row-actions">

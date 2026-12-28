@@ -127,8 +127,13 @@
     "form": {
       "createTitle": "New category",
       "editTitle": "Edit category",
-      "name": "Name",
-      "description": "Description",
+      "translationHint": "Only the English name is required. Where a translation is empty, the English text is shown.",
+      "nameEn": "Name (English)",
+      "nameHy": "Name (Armenian)",
+      "nameRu": "Name (Russian)",
+      "descriptionEn": "Description (English)",
+      "descriptionHy": "Description (Armenian)",
+      "descriptionRu": "Description (Russian)",
       "create": "Create",
       "save": "Save"
     },
@@ -149,7 +154,8 @@
       "nameRequired": "Enter a name.",
       "nameTooLong": "Use at most 150 characters.",
       "duplicate": "A category with this name already exists.",
-      "descriptionTooLong": "The description is too long.",
+      "duplicateFallback": "Another category already shows the English name in this language. Enter a different translation here, or change the English name.",
+      "descriptionTooLong": "The descriptions are too long.",
       "notFound": "This category no longer exists.",
       "inUse": "Products still use this category, possibly deleted ones, so it cannot be deleted. You can deactivate it instead."
     }

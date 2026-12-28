@@ -6,6 +6,7 @@ import { Pagination } from '../../../components/shared/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/shared/states';
 import { useToast } from '../../../components/shared/toast/toastContext';
 import { Button } from '../../../components/ui/Button';
+import { localizedName, useLanguage } from '../../../lib/localized';
 import { useSession } from '../../auth/session/sessionContext';
 import { categoryErrorKey } from '../categoryErrors';
 import { CategoryFilters } from '../components/CategoryFilters';
@@ -24,6 +25,7 @@ type Dialog =
 
 export function CategoriesPage(): ReactElement {
   const { t } = useTranslation();
+  const language = useLanguage();
   const toast = useToast();
   const session = useSession();
   const { params, setSearch, setStatus, setPage } = useCategoryListParams();
@@ -166,7 +168,7 @@ export function CategoriesPage(): ReactElement {
         <ConfirmDialog
           title={t('categories.confirm.deactivateTitle')}
           message={t('categories.confirm.deactivateMessage', {
-            name: dialog.category.name,
+            name: localizedName(dialog.category, language),
           })}
           confirmLabel={t('categories.actions.deactivate')}
           pending={statusChange.isPending}
@@ -177,7 +179,9 @@ export function CategoriesPage(): ReactElement {
       {canDelete && dialog?.type === 'delete' && (
         <ConfirmDialog
           title={t('categories.confirm.deleteTitle')}
-          message={t('categories.confirm.deleteMessage', { name: dialog.category.name })}
+          message={t('categories.confirm.deleteMessage', {
+            name: localizedName(dialog.category, language),
+          })}
           confirmLabel={t('categories.actions.delete')}
           destructive
           pending={removal.isPending}

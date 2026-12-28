@@ -5,7 +5,11 @@ export function makeCategory(name: string, overrides: Partial<Category> = {}): C
   return {
     id: name.toLowerCase(),
     name,
+    nameHy: null,
+    nameRu: null,
     description: null,
+    descriptionHy: null,
+    descriptionRu: null,
     status: 'ACTIVE',
     productCount: 0,
     ...overrides,
@@ -17,6 +21,25 @@ export interface CategoryCall {
   /** Path and query, below the API base path. */
   url: string;
   body: unknown;
+}
+
+const TRANSLATED_FIELDS = [
+  'nameHy',
+  'nameRu',
+  'description',
+  'descriptionHy',
+  'descriptionRu',
+] as const;
+
+/** As the server stores them: an empty optional string means none. */
+function stored(body: Partial<Category>): Partial<Category> {
+  const result = { ...body };
+  for (const field of TRANSLATED_FIELDS) {
+    if (result[field] === '') {
+      result[field] = null;
+    }
+  }
+  return result;
 }
 
 type Failure = [
@@ -89,7 +112,10 @@ export function createFakeCategories(
         const status = searchParams.get('status');
         const found = categories.filter(
           (item) =>
-            item.name.toLowerCase().includes(term) && (!status || item.status === status),
+            [item.name, item.nameHy, item.nameRu].some((name) =>
+              name?.toLowerCase().includes(term),
+            ) &&
+            (!status || item.status === status),
         );
         return reply({
           items: found.slice((page - 1) * limit, page * limit),
@@ -102,9 +128,7 @@ export function createFakeCategories(
         });
       }
       if (method === 'POST') {
-        const created = makeCategory(body!.name!, {
-          description: body!.description ?? null,
-        });
+        const created = makeCategory(body!.name!, stored(body!));
         categories = [created, ...categories];
         return reply(created);
       }
@@ -116,7 +140,7 @@ export function createFakeCategories(
         categories = categories.filter((item) => item !== current);
         return reply({ message: 'Category deleted successfully.' });
       }
-      const updated = { ...current, ...body };
+      const updated = { ...current, ...stored(body ?? {}) };
       categories = categories.map((item) => (item === current ? updated : item));
       return reply(updated);
     },

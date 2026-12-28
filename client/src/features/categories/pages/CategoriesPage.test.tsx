@@ -142,7 +142,7 @@ describe('create and edit', () => {
     await user.click(button('Create'));
 
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Name'), 'a'.repeat(151));
+    await user.type(screen.getByLabelText('Name (English)'), 'a'.repeat(151));
     await user.click(button('Create'));
     expect(await screen.findByText('Use at most 150 characters.')).toBeInTheDocument();
     expect(server.writes()).toEqual([]);
@@ -151,9 +151,9 @@ describe('create and edit', () => {
   it('creates a category with trimmed values', async () => {
     const { user, server } = open();
     await user.click(await findButton('New category'));
-    expect(screen.getByLabelText('Name')).toHaveFocus();
+    expect(screen.getByLabelText('Name (English)')).toHaveFocus();
 
-    await user.type(screen.getByLabelText('Name'), '  Garden  ');
+    await user.type(screen.getByLabelText('Name (English)'), '  Garden  ');
     await user.click(button('Create'));
 
     expect(await screen.findByText('Category created.')).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('create and edit', () => {
     const { user, server } = open();
     await user.click(await findButton('Edit Tools'));
 
-    await user.clear(screen.getByLabelText('Description'));
+    await user.clear(screen.getByLabelText('Description (English)'));
     await user.click(button('Save'));
 
     expect(await screen.findByText('Category updated.')).toBeInTheDocument();
@@ -187,7 +187,7 @@ describe('create and edit', () => {
 
   it.each([
     [[409, 'DUPLICATE_RESOURCE'], 'A category with this name already exists.'],
-    [[413, 'VALIDATION_ERROR'], 'The description is too long.'],
+    [[413, 'VALIDATION_ERROR'], 'The descriptions are too long.'],
     [
       [400, 'VALIDATION_ERROR', [{ field: 'name', message: 'server text' }]],
       'Enter a valid value.',
@@ -196,19 +196,19 @@ describe('create and edit', () => {
   ] as const)('explains %s and keeps the input', async (failure, message) => {
     const { user, server } = open();
     await user.click(await findButton('New category'));
-    await user.type(screen.getByLabelText('Name'), 'Garden');
+    await user.type(screen.getByLabelText('Name (English)'), 'Garden');
     server.failNext('POST', [failure[0], failure[1], failure[2] && [...failure[2]]]);
 
     await user.click(button('Create'));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByLabelText('Name')).toHaveValue('Garden');
+    expect(screen.getByLabelText('Name (English)')).toHaveValue('Garden');
   });
 
   it('closes when the category no longer exists', async () => {
     const { user, server } = open();
     await user.click(await findButton('Edit Tools'));
-    await user.type(screen.getByLabelText('Name'), ' 2');
+    await user.type(screen.getByLabelText('Name (English)'), ' 2');
     server.failNext('PATCH', [404, 'RESOURCE_NOT_FOUND']);
 
     await user.click(button('Save'));
@@ -291,5 +291,224 @@ describe('delete', () => {
     expect(await screen.findByText(/You can deactivate it instead/)).toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByText('Tools')).toBeInTheDocument();
+  });
+});
+
+describe('languages', () => {
+  // A chosen language is stored, and would otherwise carry into the next test.
+  afterEach(() => window.localStorage.clear());
+
+  const HAMMER = makeCategory('Hammers', {
+    nameHy: 'Մուրճեր',
+    nameRu: 'Молотки',
+    description: 'For nails',
+    descriptionHy: 'Մեխերի համար',
+    descriptionRu: 'Для гвоздей',
+  });
+  // Has an Armenian name only, and a Russian description only.
+  const SAWS = makeCategory('Saws', {
+    nameHy: 'Սղոցներ',
+    description: 'For wood',
+    descriptionRu: 'Для дерева',
+  });
+  const LABELS = [
+    'Name (English)',
+    'Description (English)',
+    'Name (Armenian)',
+    'Description (Armenian)',
+    'Name (Russian)',
+    'Description (Russian)',
+  ];
+
+  const field = (label: string): HTMLElement => screen.getByLabelText(label);
+  const chooseLanguage = async (
+    user: ReturnType<typeof open>['user'],
+    language: string,
+  ): Promise<void> => {
+    await user.selectOptions(
+      document.querySelector<HTMLSelectElement>('.language-switcher')!,
+      language,
+    );
+  };
+  const row = (name: string): HTMLElement =>
+    screen.getByRole('row', { name: new RegExp(name) });
+
+  it('switches names and descriptions without another request', async () => {
+    const { user, server } = open({ categories: [HAMMER, SAWS] });
+    await table();
+    expect(row('Hammers')).toHaveTextContent('For nails');
+
+    await chooseLanguage(user, 'hy');
+    expect(row('Մուրճեր')).toHaveTextContent('Մեխերի համար');
+    // The name is translated and the description is not.
+    expect(row('Սղոցներ')).toHaveTextContent('For wood');
+
+    await chooseLanguage(user, 'ru');
+    expect(row('Молотки')).toHaveTextContent('Для гвоздей');
+    // And the other way round.
+    expect(row('Saws')).toHaveTextContent('Для дерева');
+
+    await chooseLanguage(user, 'en');
+    expect(row('Hammers')).toHaveTextContent('For nails');
+    expect(server.calls).toHaveLength(1);
+  });
+
+  it('names actions and confirmations in the selected language', async () => {
+    const { user } = open({ categories: [HAMMER] });
+    await table();
+    await chooseLanguage(user, 'ru');
+
+    for (const action of ['Изменить', 'Деактивировать', 'Удалить']) {
+      expect(
+        screen.getByRole('button', { name: new RegExp(`${action}.*Молотки`) }),
+      ).toBeInTheDocument();
+    }
+    await user.click(screen.getByRole('button', { name: /Деактивировать.*Молотки/ }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Молотки');
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', { name: /Удалить.*Молотки/ }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Молотки');
+  });
+
+  it('creates a category with translations, trimmed', async () => {
+    const { user, server } = open();
+    await user.click(await findButton('New category'));
+    for (const label of LABELS) {
+      expect(field(label)).toHaveValue('');
+    }
+    expect(field('Name (Armenian)')).toHaveAttribute('lang', 'hy');
+
+    await user.type(field('Name (English)'), 'Garden');
+    await user.type(field('Name (Armenian)'), '  Այգի ');
+    await user.type(field('Description (Russian)'), ' Для сада ');
+    await user.type(field('Name (Russian)'), '   ');
+    await user.click(button('Create'));
+
+    expect(await screen.findByText('Category created.')).toBeInTheDocument();
+    expect(server.writes()[0]?.body).toEqual({
+      name: 'Garden',
+      nameHy: 'Այգի',
+      descriptionRu: 'Для сада',
+    });
+  });
+
+  it('edits every language, sending only what changed', async () => {
+    const { user, server } = open({ categories: [HAMMER] });
+    await user.click(await findButton('Edit Hammers'));
+    expect(LABELS.map((label) => (field(label) as HTMLInputElement).value)).toEqual([
+      'Hammers',
+      'For nails',
+      'Մուրճեր',
+      'Մեխերի համար',
+      'Молотки',
+      'Для гвоздей',
+    ]);
+
+    await user.clear(field('Name (Armenian)'));
+    await user.clear(field('Description (Russian)'));
+    await user.type(field('Name (Russian)'), ' и кувалды');
+    await user.click(button('Save'));
+
+    expect(await screen.findByText('Category updated.')).toBeInTheDocument();
+    expect(server.writes()[0]?.body).toEqual({
+      nameHy: '',
+      nameRu: 'Молотки и кувалды',
+      descriptionRu: '',
+    });
+  });
+
+  it.each(['Name (Armenian)', 'Name (Russian)'])(
+    'limits %s and rejects an invisible one',
+    async (label) => {
+      const { user, server } = open();
+      await user.click(await findButton('New category'));
+      await user.type(field('Name (English)'), 'Garden');
+
+      await user.type(field(label), 'a'.repeat(151));
+      await user.click(button('Create'));
+      await waitFor(() =>
+        expect(field(label)).toHaveAccessibleDescription('Use at most 150 characters.'),
+      );
+
+      await user.clear(field(label));
+      await user.type(field(label), '\u200b');
+      await user.click(button('Create'));
+      await waitFor(() =>
+        expect(field(label)).toHaveAccessibleDescription('Enter a valid value.'),
+      );
+      expect(server.writes()).toEqual([]);
+    },
+  );
+
+  it.each([
+    ['name', 'Name (English)'],
+    ['nameHy', 'Name (Armenian)'],
+    ['nameRu', 'Name (Russian)'],
+  ])('shows a duplicate %s at its field', async (name, label) => {
+    const { user, server } = open({ categories: [HAMMER] });
+    await user.click(await findButton('Edit Hammers'));
+    await user.type(field(label), ' 2');
+    server.failNext('PATCH', [
+      409,
+      'DUPLICATE_RESOURCE',
+      [{ field: name, message: 'server text' }],
+    ]);
+
+    await user.click(button('Save'));
+
+    await waitFor(() => expect(field(label)).toHaveFocus());
+    expect(field(label)).toHaveAccessibleDescription(
+      'A category with this name already exists.',
+    );
+    for (const other of LABELS.filter((item) => item !== label)) {
+      expect(field(other)).toHaveAttribute('lang');
+      expect(field(other)).not.toHaveAttribute('aria-invalid');
+    }
+    expect(screen.queryByText('server text')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['nameHy', 'Name (Armenian)'],
+    ['nameRu', 'Name (Russian)'],
+  ])('explains a conflict of %s through the English fallback', async (name, label) => {
+    const { user, server } = open();
+    await user.click(await findButton('New category'));
+    await user.type(field('Name (English)'), 'Garden');
+    server.failNext('POST', [
+      409,
+      'DUPLICATE_RESOURCE',
+      [{ field: name, message: 'server text' }],
+    ]);
+
+    await user.click(button('Create'));
+
+    await waitFor(() => expect(field(label)).toHaveFocus());
+    expect(field(label)).toHaveAccessibleDescription(
+      /already shows the English name in this language/,
+    );
+
+    // Changing the English name instead clears it on the next attempt.
+    await user.type(field('Name (English)'), ' tools');
+    await user.click(button('Create'));
+    expect(await screen.findByText('Category created.')).toBeInTheDocument();
+  });
+
+  it('shows a rejected translation at its field', async () => {
+    const { user, server } = open();
+    await user.click(await findButton('New category'));
+    await user.type(field('Name (English)'), 'Garden');
+    server.failNext('POST', [
+      400,
+      'VALIDATION_ERROR',
+      [{ field: 'descriptionHy', message: 'server text' }],
+    ]);
+
+    await user.click(button('Create'));
+
+    await waitFor(() =>
+      expect(field('Description (Armenian)')).toHaveAccessibleDescription(
+        'Enter a valid value.',
+      ),
+    );
   });
 });
