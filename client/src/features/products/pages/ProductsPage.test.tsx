@@ -195,14 +195,14 @@ describe('create', () => {
     await pick(user, 'Category', 'Electronics');
     await user.type(field('Cost price (AMD)'), '1200.5');
     await user.type(field('Selling price (AMD)'), '1800');
-    await user.type(field('Name (English)'), 'Keyboard');
+    await user.type(field('Name (En)'), 'Keyboard');
   }
 
   it('sends the filled fields, with prices as text', async () => {
     const { user, server } = open({ role: 'MANAGER' });
     await fill(user);
     await pick(user, 'Supplier (optional)', 'Acme');
-    await user.type(field('Name (Armenian)'), ' Ստեղնաշար ');
+    await user.type(field('Name (Hy)'), ' Ստեղնաշար ');
     await user.click(button('Create'));
 
     expect(await screen.findByText('Product created.')).toBeInTheDocument();
@@ -242,12 +242,12 @@ describe('create', () => {
   it('limits a description by characters, not code units', async () => {
     const { user, server } = open();
     await fill(user);
-    await user.click(field('Description (English)'));
+    await user.click(field('Description (En)'));
     await user.paste('😀'.repeat(2001));
     await user.click(button('Create'));
     expect(await screen.findByText('Use at most 2000 characters.')).toBeVisible();
 
-    await user.clear(field('Description (English)'));
+    await user.clear(field('Description (En)'));
     await user.paste('😀'.repeat(2000));
     await user.click(button('Create'));
     expect(await screen.findByText('Product created.')).toBeInTheDocument();
@@ -262,7 +262,7 @@ describe('create', () => {
 
     await waitFor(() => expect(field('SKU')).toHaveFocus());
     expect(field('SKU')).toHaveAccessibleDescription(/already exists/);
-    expect(field('Name (English)')).toHaveValue('Keyboard');
+    expect(field('Name (En)')).toHaveValue('Keyboard');
   });
 
   it.each([
@@ -279,7 +279,7 @@ describe('create', () => {
     await user.click(button('Create'));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message);
-    expect(field('Name (English)')).toHaveValue('Keyboard');
+    expect(field('Name (En)')).toHaveValue('Keyboard');
   });
 
   it('shows a rejected field at its input', async () => {
@@ -308,7 +308,7 @@ describe('edit and status', () => {
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('Electronics');
 
     await user.click(button('Clear Supplier (optional)'));
-    await user.clear(field('Name (Russian)'));
+    await user.clear(field('Name (Ru)'));
     await user.clear(field('Selling price (AMD)'));
     await user.type(field('Selling price (AMD)'), '10');
     await user.click(button('Save'));
@@ -469,7 +469,7 @@ describe('references, failures and input', () => {
   async function fillRequired(user: ReturnType<typeof open>['user']): Promise<void> {
     await user.click(await findButton('New product'));
     await user.type(field('SKU'), 'KB-1');
-    await user.type(field('Name (English)'), 'Keyboard');
+    await user.type(field('Name (En)'), 'Keyboard');
     await user.type(field('Cost price (AMD)'), '1');
     await user.type(field('Selling price (AMD)'), '2');
     await pick(user, 'Category', 'Electronics');
@@ -564,7 +564,7 @@ describe('required fields', () => {
       'Category',
       'Cost price (AMD)',
       'Selling price (AMD)',
-      'Name (English)',
+      'Name (En)',
     ]);
     expect(dialog.querySelectorAll('[aria-required="true"]')).toHaveLength(5);
   });

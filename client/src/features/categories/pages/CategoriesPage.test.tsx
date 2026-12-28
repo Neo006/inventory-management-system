@@ -142,7 +142,7 @@ describe('create and edit', () => {
     await user.click(button('Create'));
 
     expect(await screen.findByText('Enter a name.')).toBeInTheDocument();
-    await user.type(screen.getByLabelText('Name (English)'), 'a'.repeat(151));
+    await user.type(screen.getByLabelText('Name (En)'), 'a'.repeat(151));
     await user.click(button('Create'));
     expect(await screen.findByText('Use at most 150 characters.')).toBeInTheDocument();
     expect(server.writes()).toEqual([]);
@@ -151,9 +151,9 @@ describe('create and edit', () => {
   it('creates a category with trimmed values', async () => {
     const { user, server } = open();
     await user.click(await findButton('New category'));
-    expect(screen.getByLabelText('Name (English)')).toHaveFocus();
+    expect(screen.getByLabelText('Name (En)')).toHaveFocus();
 
-    await user.type(screen.getByLabelText('Name (English)'), '  Garden  ');
+    await user.type(screen.getByLabelText('Name (En)'), '  Garden  ');
     await user.click(button('Create'));
 
     expect(await screen.findByText('Category created.')).toBeInTheDocument();
@@ -168,7 +168,7 @@ describe('create and edit', () => {
     const { user, server } = open();
     await user.click(await findButton('Edit Tools'));
 
-    await user.clear(screen.getByLabelText('Description (English)'));
+    await user.clear(screen.getByLabelText('Description (En)'));
     await user.click(button('Save'));
 
     expect(await screen.findByText('Category updated.')).toBeInTheDocument();
@@ -196,19 +196,19 @@ describe('create and edit', () => {
   ] as const)('explains %s and keeps the input', async (failure, message) => {
     const { user, server } = open();
     await user.click(await findButton('New category'));
-    await user.type(screen.getByLabelText('Name (English)'), 'Garden');
+    await user.type(screen.getByLabelText('Name (En)'), 'Garden');
     server.failNext('POST', [failure[0], failure[1], failure[2] && [...failure[2]]]);
 
     await user.click(button('Create'));
 
     expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(screen.getByLabelText('Name (English)')).toHaveValue('Garden');
+    expect(screen.getByLabelText('Name (En)')).toHaveValue('Garden');
   });
 
   it('closes when the category no longer exists', async () => {
     const { user, server } = open();
     await user.click(await findButton('Edit Tools'));
-    await user.type(screen.getByLabelText('Name (English)'), ' 2');
+    await user.type(screen.getByLabelText('Name (En)'), ' 2');
     server.failNext('PATCH', [404, 'RESOURCE_NOT_FOUND']);
 
     await user.click(button('Save'));
@@ -312,12 +312,12 @@ describe('languages', () => {
     descriptionRu: 'Для дерева',
   });
   const LABELS = [
-    'Name (English)',
-    'Description (English)',
-    'Name (Armenian)',
-    'Description (Armenian)',
-    'Name (Russian)',
-    'Description (Russian)',
+    'Name (En)',
+    'Description (En)',
+    'Name (Hy)',
+    'Description (Hy)',
+    'Name (Ru)',
+    'Description (Ru)',
   ];
 
   const field = (label: string): HTMLElement => screen.getByLabelText(label);
@@ -376,12 +376,12 @@ describe('languages', () => {
     for (const label of LABELS) {
       expect(field(label)).toHaveValue('');
     }
-    expect(field('Name (Armenian)')).toHaveAttribute('lang', 'hy');
+    expect(field('Name (Hy)')).toHaveAttribute('lang', 'hy');
 
-    await user.type(field('Name (English)'), 'Garden');
-    await user.type(field('Name (Armenian)'), '  Այգի ');
-    await user.type(field('Description (Russian)'), ' Для сада ');
-    await user.type(field('Name (Russian)'), '   ');
+    await user.type(field('Name (En)'), 'Garden');
+    await user.type(field('Name (Hy)'), '  Այգի ');
+    await user.type(field('Description (Ru)'), ' Для сада ');
+    await user.type(field('Name (Ru)'), '   ');
     await user.click(button('Create'));
 
     expect(await screen.findByText('Category created.')).toBeInTheDocument();
@@ -404,9 +404,9 @@ describe('languages', () => {
       'Для гвоздей',
     ]);
 
-    await user.clear(field('Name (Armenian)'));
-    await user.clear(field('Description (Russian)'));
-    await user.type(field('Name (Russian)'), ' и кувалды');
+    await user.clear(field('Name (Hy)'));
+    await user.clear(field('Description (Ru)'));
+    await user.type(field('Name (Ru)'), ' и кувалды');
     await user.click(button('Save'));
 
     expect(await screen.findByText('Category updated.')).toBeInTheDocument();
@@ -417,12 +417,12 @@ describe('languages', () => {
     });
   });
 
-  it.each(['Name (Armenian)', 'Name (Russian)'])(
+  it.each(['Name (Hy)', 'Name (Ru)'])(
     'limits %s and rejects an invisible one',
     async (label) => {
       const { user, server } = open();
       await user.click(await findButton('New category'));
-      await user.type(field('Name (English)'), 'Garden');
+      await user.type(field('Name (En)'), 'Garden');
 
       await user.type(field(label), 'a'.repeat(151));
       await user.click(button('Create'));
@@ -441,9 +441,9 @@ describe('languages', () => {
   );
 
   it.each([
-    ['name', 'Name (English)'],
-    ['nameHy', 'Name (Armenian)'],
-    ['nameRu', 'Name (Russian)'],
+    ['name', 'Name (En)'],
+    ['nameHy', 'Name (Hy)'],
+    ['nameRu', 'Name (Ru)'],
   ])('shows a duplicate %s at its field', async (name, label) => {
     const { user, server } = open({ categories: [HAMMER] });
     await user.click(await findButton('Edit Hammers'));
@@ -468,12 +468,12 @@ describe('languages', () => {
   });
 
   it.each([
-    ['nameHy', 'Name (Armenian)'],
-    ['nameRu', 'Name (Russian)'],
+    ['nameHy', 'Name (Hy)'],
+    ['nameRu', 'Name (Ru)'],
   ])('explains a conflict of %s through the English fallback', async (name, label) => {
     const { user, server } = open();
     await user.click(await findButton('New category'));
-    await user.type(field('Name (English)'), 'Garden');
+    await user.type(field('Name (En)'), 'Garden');
     server.failNext('POST', [
       409,
       'DUPLICATE_RESOURCE',
@@ -488,7 +488,7 @@ describe('languages', () => {
     );
 
     // Changing the English name instead clears it on the next attempt.
-    await user.type(field('Name (English)'), ' tools');
+    await user.type(field('Name (En)'), ' tools');
     await user.click(button('Create'));
     expect(await screen.findByText('Category created.')).toBeInTheDocument();
   });
@@ -496,7 +496,7 @@ describe('languages', () => {
   it('shows a rejected translation at its field', async () => {
     const { user, server } = open();
     await user.click(await findButton('New category'));
-    await user.type(field('Name (English)'), 'Garden');
+    await user.type(field('Name (En)'), 'Garden');
     server.failNext('POST', [
       400,
       'VALIDATION_ERROR',
@@ -506,7 +506,7 @@ describe('languages', () => {
     await user.click(button('Create'));
 
     await waitFor(() =>
-      expect(field('Description (Armenian)')).toHaveAccessibleDescription(
+      expect(field('Description (Hy)')).toHaveAccessibleDescription(
         'Enter a valid value.',
       ),
     );
@@ -520,7 +520,7 @@ describe('required fields', () => {
 
     const dialog = screen.getByRole('dialog');
     const marked = [...dialog.querySelectorAll('.field__label--required')];
-    expect(marked.map((label) => label.textContent)).toEqual(['Name (English)']);
+    expect(marked.map((label) => label.textContent)).toEqual(['Name (En)']);
     expect(dialog.querySelectorAll('[aria-required="true"]')).toHaveLength(1);
   });
 });
