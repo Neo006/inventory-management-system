@@ -311,9 +311,13 @@ The system must provide complete product management functionality.
 ### Product Fields
 
 - ID.
-- Name.
+- Name (English).
+- Name (Armenian, optional).
+- Name (Russian, optional).
 - SKU.
-- Description.
+- Description (English, optional).
+- Description (Armenian, optional).
+- Description (Russian, optional).
 - Category.
 - Supplier.
 - Cost Price.
@@ -338,7 +342,7 @@ The system must provide complete product management functionality.
 
 ### Requirements
 
-1. Product names are required.
+1. The English product name is required. Armenian and Russian names are optional.
 2. SKU is required and must be unique ignoring letter case.
 3. SKU must be validated on the Backend.
 4. Cost Price cannot be negative.
@@ -356,11 +360,14 @@ The system must provide complete product management functionality.
 16. Inactive products remain available for viewing and historical reporting.
 17. Soft-deleted products must be excluded from regular product lists and active inventory statistics.
 18. Existing inventory movements and historical references must remain available after product soft deletion.
-19. A product description is optional and at most 2,000 characters.
+19. All product descriptions are optional, each at most 2,000 characters.
 20. A soft-deleted product is reported as not found and is not included in product counts.
 21. A product's supplier can be removed.
 22. A product keeps a category or supplier that was deactivated after it was assigned, and can still be edited.
 23. Product lists show the newest first by default, with at most 100 products per page.
+24. Product names need not be unique in any language. Products are distinguished by SKU.
+25. Product search matches the name in all supported languages, whatever the selected language, or the SKU.
+26. Sorting by product name uses the name as displayed in the selected language, including the English fallback (9.6).
 
 ### Product Status Rules
 
@@ -420,8 +427,12 @@ The system must allow authorized users to manage product categories.
 ### Category Fields
 
 - ID.
-- Name.
-- Description.
+- Name (English).
+- Name (Armenian, optional).
+- Name (Russian, optional).
+- Description (English, optional).
+- Description (Armenian, optional).
+- Description (Russian, optional).
 - Status.
 - Created At.
 - Updated At.
@@ -437,14 +448,16 @@ The system must allow authorized users to manage product categories.
 
 ### Requirements
 
-1. Category name is required.
-2. Category names must be unique ignoring letter case.
+1. The English category name is required. Armenian and Russian names are optional.
+2. Category names must be unique ignoring letter case in each supported language, comparing the names as displayed, including the English fallback (9.6).
 3. A category cannot be physically deleted while products reference it.
 4. Categories referenced by historical records must not be physically deleted.
 5. Deactivated categories cannot be newly assigned to new or existing products.
 6. Existing products must retain their category references when a category is deactivated.
 7. Physical deletion is allowed only when no products or historical records reference the category.
 8. Physical deletion must never cause cascading deletion of related products or historical records.
+9. All category descriptions are optional.
+10. Category search matches the name in all supported languages, whatever the selected language.
 
 ### Category Status Rules
 
@@ -777,6 +790,8 @@ The following rules apply across the entire system.
 
 **BR-23:** Deactivating a user must revoke all active refresh sessions belonging to that user.
 
+**BR-24:** Category names must be unique ignoring letter case in each supported language, as displayed, including the English fallback. Product names need not be unique.
+
 ---
 
 # 6. Data Requirements
@@ -895,6 +910,8 @@ Expected error categories:
 - Invalid Stock Correction.
 - Internal Server Error.
 
+A duplicate resource error identifies the conflicting field.
+
 Error responses must not expose sensitive implementation details.
 
 ---
@@ -958,7 +975,13 @@ Error responses must not expose sensitive implementation details.
 - The user can switch the language from the header of the application layout, and on the login page.
 - The layout and navigation, including their accessibility labels, are translated into all supported languages.
 - The selected language persists in the browser.
-- Data entered by users is not translated.
+- Products and categories have names and descriptions in English, Armenian and Russian. Users enter the translations; the system does not translate automatically.
+- The English name is required. Armenian and Russian names and all descriptions are optional.
+- A missing Armenian or Russian value is shown in English, separately for each name and description. If the English description is also missing, the English interface and any language without its own description show none.
+- Other free-form text entered by users stays in its original language. This includes supplier information, user names, and stock references and notes.
+- Searching by product or category name matches all three languages, whatever the selected language.
+- Sorting by name follows the names as displayed in the selected language, including the English fallback.
+- Fixed system labels, such as roles, statuses, movement types and stock reasons, are translated by the user interface.
 
 ---
 
@@ -993,6 +1016,11 @@ The MVP is considered complete when:
 25. Automated tests cover critical business rules.
 26. Frontend and Backend are successfully integrated.
 27. The application can be built and run using documented instructions.
+28. Products and categories can be created and edited with names and descriptions in English, Armenian and Russian. Only the English name is required.
+29. The interface shows names and descriptions in the selected language, falling back to English when a translation is missing.
+30. Category names are unique ignoring letter case in each displayed language, while product names may repeat. A duplicate error identifies the conflicting field.
+31. Searching by product or category name matches all three languages, whatever the selected language.
+32. Sorting by product name follows the displayed names across pages. Categories are listed newest first.
 
 ---
 

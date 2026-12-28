@@ -500,13 +500,52 @@ client/src/
 
 - Refine the login page. The session flow itself is built in Phase 8.
 
-#### Dashboard
+#### Categories
 
-- Inventory overview cards.
-- Low-stock section.
-- Out-of-stock information.
-- Recent movements.
-- Stock statistics.
+Completed with English names and descriptions; the next step adds the translations.
+
+- Category list.
+- Create and edit forms.
+- Activate and deactivate actions.
+- Delete action for authorized users.
+
+#### Multilingual Categories and Products
+
+**Goal:** Add English, Armenian and Russian names and descriptions to categories and products, after the Categories screens and before the Products frontend.
+
+##### Database
+
+- Add the nullable translation columns to `categories` and `products`.
+- Add the Armenian and Russian unique indexes on category names. Product names get no unique index.
+- Check that existing names and descriptions are in English.
+
+##### Backend
+
+- Accept and return `nameHy`, `nameRu`, `descriptionHy` and `descriptionRu`, including in product names referenced by dashboard, stock history and balance responses.
+- Search names in all three languages.
+- Add the `lang` parameter and sort by displayed name (`api-specification.md`, 2.5).
+- Name the conflicting field in every duplicate error: category names, product SKU and user email.
+
+##### Frontend
+
+- Add the shared English fallback helper.
+- Add the three-language inputs to the existing category forms, and show categories in the selected language.
+- Show duplicate errors at the conflicting field.
+
+The Products screens use these from the start.
+
+##### Tests
+
+- Fallback and category name uniqueness, including collisions through the English fallback.
+- Repeated product names are accepted.
+- Search in each language, and sorting by displayed name across pages.
+- Duplicate error fields.
+
+##### Done When
+
+- The behaviour matches `requirements.md`, `database-design.md` and `api-specification.md`.
+- The migration succeeds on existing data.
+- Tests, type checks and production builds pass.
 
 #### Products
 
@@ -517,12 +556,13 @@ client/src/
 - Product status actions.
 - Search, filters, and pagination.
 
-#### Categories
+#### Dashboard
 
-- Category list.
-- Create and edit forms.
-- Activate and deactivate actions.
-- Delete action for authorized users.
+- Inventory overview cards.
+- Low-stock section.
+- Out-of-stock information.
+- Recent movements.
+- Stock statistics.
 
 #### Suppliers
 
@@ -677,6 +717,7 @@ The MVP is considered complete when all of the following are implemented:
 - [ ] Dashboard.
 - [ ] Products CRUD.
 - [ ] Categories management.
+- [ ] Multilingual categories and products (English, Armenian, Russian).
 - [ ] Suppliers management.
 - [ ] Inventory balances.
 - [ ] Stock In.

@@ -124,7 +124,7 @@ The `details` field is optional and may contain field-specific validation errors
 | UNAUTHORIZED | 401 | Authentication required or invalid |
 | FORBIDDEN | 403 | Insufficient permissions |
 | RESOURCE_NOT_FOUND | 404 | Resource does not exist |
-| DUPLICATE_RESOURCE | 409 | Unique constraint conflict |
+| DUPLICATE_RESOURCE | 409 | Unique constraint conflict; `details` names the conflicting field |
 | INSUFFICIENT_STOCK | 409 | Not enough inventory |
 | INVALID_OPERATION | 409 | Operation violates business rules |
 | RESOURCE_IN_USE | 409 | Resource cannot be deleted while referenced |
@@ -141,6 +141,35 @@ Request body rules:
 - Malformed JSON or a corrupt compressed body returns `400`.
 
 These responses use the standard error format with the code `VALIDATION_ERROR`.
+
+## 2.5 Multilingual Fields
+
+Products and categories have names and descriptions in English, Armenian and Russian.
+
+| Field | Language | Required |
+|---|---|---|
+| `name` | English | Yes |
+| `nameHy` | Armenian | No |
+| `nameRu` | Russian | No |
+| `description` | English | No |
+| `descriptionHy` | Armenian | No |
+| `descriptionRu` | Russian | No |
+
+- Responses always contain all translations of the names and descriptions they show; a missing one is `null`. The API applies no fallback to returned values. The client chooses the value to display.
+- Where a response refers to a product or category by name, it includes `name`, `nameHy` and `nameRu`. Inventory balances use `productName`, `productNameHy` and `productNameRu`.
+- A translated field has the same length and character rules as the English one.
+- In a create request, an omitted optional field, `null` or a blank string stores none.
+- In an update request, an omitted field is unchanged, and `null` or a blank string removes an optional value. The English name cannot be removed.
+- Category names are unique ignoring letter case in each displayed language (6.0). Product names need not be unique.
+- Name search matches all three languages, whatever language the client displays.
+
+Lists sorted by product name accept a `lang` query parameter:
+
+| Parameter | Type | Required | Description |
+|---|---|---|---|
+| lang | `en`, `hy` or `ru` | No | Language whose displayed names determine the order, default `en` |
+
+The displayed name is the translation for `lang`, or the English name when there is none. `lang` changes only the order, not the returned fields or the search results. Any other value returns `400 VALIDATION_ERROR`. It applies to `GET /products`, `GET /dashboard/low-stock`, `GET /dashboard/out-of-stock` and `GET /stock/balances`.
 
 ---
 
@@ -336,8 +365,9 @@ Query parameters:
 |---|---|---|---|
 | page | integer | No | Page number, default 1 (maximum 1000000) |
 | limit | integer | No | Items per page, default 20 (maximum 100) |
+| lang | string | No | Language for name order (2.5) |
 
-Items are sorted by quantity ascending, then by product name and id. There are no sort parameters.
+Items are sorted by quantity ascending, then by displayed product name and id. There are no other sort parameters.
 
 Response: `200 OK`
 
@@ -349,6 +379,8 @@ Response: `200 OK`
       {
         "id": "uuid",
         "name": "Wireless Mouse",
+        "nameHy": "Անլար մկնիկ",
+        "nameRu": "Беспроводная мышь",
         "sku": "WM-001",
         "quantity": 5,
         "minimumStock": 10
@@ -389,6 +421,8 @@ Response: `200 OK`
       "product": {
         "id": "uuid",
         "name": "Wireless Mouse",
+        "nameHy": "Անլար մկնիկ",
+        "nameRu": "Беспроводная мышь",
         "sku": "WM-001"
       },
       "type": "IN",
@@ -451,11 +485,11 @@ Returns ACTIVE products with quantity equal to zero.
 
 **Access:** Admin, Manager, Employee
 
-Query parameters: `page` and `limit`, as in 4.2.
+Query parameters: `page`, `limit` and `lang`, as in 4.2.
 
 Response: `200 OK`, with the shape shown in 4.2, where `quantity` is always `0`.
 
-Items are sorted by product name ascending, then by id. There are no sort parameters.
+Items are sorted by displayed product name ascending, then by id. There are no other sort parameters.
 
 ---
 
@@ -465,9 +499,10 @@ Items are sorted by product name ascending, then by id. There are no sort parame
 
 - Every endpoint returns a product in the shape shown in 5.2, except `DELETE`.
 - `costPrice` and `sellingPrice` are decimal strings from `0` to `999999999999.99` with at most two decimals. JSON numbers are rejected, and nothing is rounded. Responses always show two decimals.
-- `name` is at most 200 characters and `sku` at most 100. Both are trimmed, and must contain a visible character.
+- `name`, `nameHy` and `nameRu` are at most 200 characters and `sku` at most 100. All are trimmed. `name` and `sku` are required, and every non-blank value must contain a visible character.
+- Names need not be unique in any language.
 - SKUs are unique ignoring letter case, including those of soft-deleted products: `ABC-123` and `abc-123` are duplicates (`409 DUPLICATE_RESOURCE`). The SKU is stored and returned as entered.
-- `description` is optional text of at most 2000 characters (Unicode code points, counted after trimming); `null` or a blank string stores none. A longer one returns `400 VALIDATION_ERROR`.
+- `description`, `descriptionHy` and `descriptionRu` are optional text, each of at most 2000 characters (Unicode code points, counted after trimming); `null` or a blank string stores none. A longer one returns `400 VALIDATION_ERROR`.
 - `minimumStock` is an integer from `0` to `2147483647`, default `0`.
 - `quantity` is read-only; sending it, or any other unknown field, returns `400 VALIDATION_ERROR`.
 - A soft-deleted product is treated as absent: reading, updating or deleting it returns `404 RESOURCE_NOT_FOUND`.
@@ -484,12 +519,15 @@ Query parameters:
 |---|---|---|---|
 | page | integer | No | Page number, default 1 |
 | limit | integer | No | Items per page, default 20 |
-| search | string | No | Part of the product name or SKU, ignoring case |
+| search | string | No | Part of the product name in any language, or of the SKU, ignoring case |
 | categoryId | UUID | No | Filter by category |
 | supplierId | UUID | No | Filter by supplier |
 | status | string | No | ACTIVE or INACTIVE |
 | sortBy | string | No | name, sku, costPrice, sellingPrice, createdAt (default) |
 | sortOrder | string | No | asc or desc (default) |
+| lang | string | No | Language for `sortBy=name` (2.5) |
+
+`sortBy=name` sorts by the displayed name for `lang`. With another `sortBy`, `lang` has no effect.
 
 Without `status`, both ACTIVE and INACTIVE products are returned. Soft-deleted products are excluded from normal lists.
 
@@ -505,11 +543,17 @@ Response: `200 OK`
       {
         "id": "uuid",
         "name": "Wireless Mouse",
+        "nameHy": "Անլար մկնիկ",
+        "nameRu": "Беспроводная мышь",
         "sku": "WM-001",
         "description": "Wireless optical mouse",
+        "descriptionHy": null,
+        "descriptionRu": null,
         "category": {
           "id": "uuid",
-          "name": "Electronics"
+          "name": "Electronics",
+          "nameHy": "Էլեկտրոնիկա",
+          "nameRu": "Электроника"
         },
         "supplier": {
           "id": "uuid",
@@ -548,11 +592,17 @@ Response: `200 OK`
   "data": {
     "id": "uuid",
     "name": "Wireless Mouse",
+    "nameHy": "Անլար մկնիկ",
+    "nameRu": "Беспроводная мышь",
     "sku": "WM-001",
     "description": "Wireless optical mouse",
+    "descriptionHy": null,
+    "descriptionRu": null,
     "category": {
       "id": "uuid",
-      "name": "Electronics"
+      "name": "Electronics",
+      "nameHy": "Էլեկտրոնիկա",
+      "nameRu": "Электроника"
     },
     "supplier": null,
     "costPrice": "5000.00",
@@ -577,8 +627,12 @@ Request:
 ```json
 {
   "name": "Wireless Mouse",
+  "nameHy": "Անլար մկնիկ",
+  "nameRu": "Беспроводная мышь",
   "sku": "WM-001",
   "description": "Wireless optical mouse",
+  "descriptionHy": null,
+  "descriptionRu": null,
   "categoryId": "uuid",
   "supplierId": "uuid",
   "costPrice": "5000.00",
@@ -587,13 +641,14 @@ Request:
 }
 ```
 
-`description`, `supplierId` and `minimumStock` are optional. A new product is always ACTIVE.
+`nameHy`, `nameRu`, the three descriptions, `supplierId` and `minimumStock` are optional. A new product is always ACTIVE.
 
 Response: `201 Created`, with the product as in 5.2 and `quantity` 0.
 
 Rules:
 
-- SKU must be unique (`409 DUPLICATE_RESOURCE`).
+- SKU must be unique (`409 DUPLICATE_RESOURCE`, with `details` naming `sku`).
+- Product names may repeat.
 - Category must exist (`404 RESOURCE_NOT_FOUND`) and be ACTIVE (`409 INVALID_OPERATION`).
 - Supplier, if provided, must exist and be ACTIVE, with the same errors.
 - Prices cannot be negative.
@@ -634,6 +689,7 @@ Response: `200 OK`, with the product as in 5.2.
 Rules:
 
 - Product must exist and not be soft-deleted.
+- SKU must remain unique (`409 DUPLICATE_RESOURCE`, with `details` naming `sku`).
 - A newly assigned category or supplier must exist and be ACTIVE, with the errors of 5.3.
 - A product keeps a category or supplier that was deactivated after it was assigned. Sending the current id again is not a new assignment.
 - Inventory quantity cannot be changed through this endpoint.
@@ -666,8 +722,10 @@ The product record, inventory balance, and movement history must remain in the d
 ## 6.0 Common Rules
 
 - Every endpoint returns a category in the shape shown in 6.1, except `DELETE`.
-- `name` is required, trimmed, at most 150 characters and must contain a visible character. It is unique ignoring letter case: `Tools` and `tools` are duplicates. It is stored and returned as entered.
-- `description` is optional text; `null` or a blank string stores none. Only the request body limit bounds its length.
+- `name` is required. `nameHy` and `nameRu` are optional. Each is trimmed, at most 150 characters and, unless blank, must contain a visible character. They are stored and returned as entered.
+- Names are unique ignoring letter case in each displayed language, which is the translation or the English name when there is none: `Tools` and `tools` are duplicates.
+- On a conflict, `details` has one entry whose `field` is `name`, `nameHy` or `nameRu`, for the language in which the displayed name is taken. Through the English fallback, this can be a translation that was not sent. If several languages conflict, one is named.
+- `description`, `descriptionHy` and `descriptionRu` are optional text; `null` or a blank string stores none. Only the request body limit bounds their length.
 - `productCount` is the number of products in the category that are not soft-deleted.
 - An unknown id returns `404 RESOURCE_NOT_FOUND`, and a taken name `409 DUPLICATE_RESOURCE`.
 - Unknown body fields, and unknown query parameters on the list endpoint, are rejected.
@@ -687,7 +745,7 @@ Query parameters:
 | search | string | No |
 | status | ACTIVE or INACTIVE | No |
 
-`page` defaults to 1 and `limit` to 20, at most 100. `search` matches part of the name, ignoring case. Categories are returned newest first.
+`page` defaults to 1 and `limit` to 20, at most 100. `search` matches part of the name in any language, ignoring case. Categories are returned newest first.
 
 Response: `200 OK`
 
@@ -699,7 +757,11 @@ Response: `200 OK`
       {
         "id": "uuid",
         "name": "Electronics",
+        "nameHy": "Էլեկտրոնիկա",
+        "nameRu": "Электроника",
         "description": "Electronic products",
+        "descriptionHy": null,
+        "descriptionRu": null,
         "status": "ACTIVE",
         "productCount": 15
       }
@@ -733,7 +795,11 @@ Request:
 ```json
 {
   "name": "Electronics",
-  "description": "Electronic products"
+  "nameHy": "Էլեկտրոնիկա",
+  "nameRu": "Электроника",
+  "description": "Electronic products",
+  "descriptionHy": null,
+  "descriptionRu": null
 }
 ```
 
@@ -1121,7 +1187,7 @@ Query parameters:
 | reason | string | No | Movement reason: one of the Stock In or Stock Out reasons in section 8 |
 | from | date (`YYYY-MM-DD`) | No | First day to include |
 | to | date (`YYYY-MM-DD`) | No | Last day to include |
-| search | string | No | Search by product name or SKU |
+| search | string | No | Search by product name in any language, or by SKU |
 
 `page` defaults to `1` (maximum `1000000`) and `limit` to `20` (maximum `100`). `search` ignores letter case and surrounding spaces and is at most 255 characters; a blank value is ignored. Unknown or repeated parameters and invalid values return `400 VALIDATION_ERROR`.
 
@@ -1143,6 +1209,8 @@ Response: `200 OK`
         "product": {
           "id": "uuid",
           "name": "Wireless Mouse",
+          "nameHy": "Անլար մկնիկ",
+          "nameRu": "Беспроводная мышь",
           "sku": "WM-001"
         },
         "user": {
@@ -1198,6 +1266,8 @@ Response: `200 OK`. `data` is one movement with the fields of an item in 9.1, pl
     "product": {
       "id": "uuid",
       "name": "Wireless Mouse",
+      "nameHy": "Անլար մկնիկ",
+      "nameRu": "Беспроводная мышь",
       "sku": "WM-001"
     },
     "user": {
@@ -1243,8 +1313,9 @@ Query parameters:
 | productId | UUID | No |
 | categoryId | UUID | No |
 | search | string | No |
+| lang | `en`, `hy` or `ru` | No |
 
-`page`, `limit` and `search` follow the rules in 9.1; `search` matches product name or SKU. Unknown or repeated parameters and invalid values return `400 VALIDATION_ERROR`.
+`page`, `limit` and `search` follow the rules in 9.1; `lang` is described in 2.5; `search` matches product name in any language, or SKU. Unknown or repeated parameters and invalid values return `400 VALIDATION_ERROR`.
 
 Response: `200 OK`
 
@@ -1256,6 +1327,8 @@ Response: `200 OK`
       {
         "productId": "uuid",
         "productName": "Wireless Mouse",
+        "productNameHy": "Անլար մկնիկ",
+        "productNameRu": "Беспроводная мышь",
         "sku": "WM-001",
         "quantity": 25,
         "minimumStock": 10,
@@ -1274,7 +1347,7 @@ Response: `200 OK`
 
 Normal balance listings exclude soft-deleted products, even when `productId` names one. ACTIVE and INACTIVE products are both included, and items do not carry the product status.
 
-Items are sorted by product name ascending, then by product id. Letter case and accents sort according to the database collation. There are no sort parameters.
+Items are sorted by displayed product name ascending, then by product id. Letter case and accents sort according to the database collation. There are no other sort parameters.
 
 ---
 
@@ -1499,7 +1572,7 @@ Response: `201 Created`. Unlike the other endpoints, the user object here has no
 Rules:
 
 - All five fields are required. The new account is ACTIVE.
-- Email must be unique; a duplicate returns `409 DUPLICATE_RESOURCE`.
+- Email must be unique; a duplicate returns `409 DUPLICATE_RESOURCE`, with `details` naming `email`.
 - Password must meet the requirements in 12.0.
 - Password must be hashed before storage.
 - Public registration is not supported.
@@ -1527,7 +1600,7 @@ Rules:
 - At least one of `firstName`, `lastName` and `email` is required.
 - `role`, `status` and `password` cannot be changed here.
 - Changing the email does not revoke sessions.
-- An email used by another account returns `409 DUPLICATE_RESOURCE`; an unknown id `404 RESOURCE_NOT_FOUND`.
+- An email used by another account returns `409 DUPLICATE_RESOURCE`, with `details` naming `email`; an unknown id `404 RESOURCE_NOT_FOUND`.
 
 ## 12.5 PATCH /users/:id/role
 
@@ -1659,6 +1732,7 @@ Validation must cover:
 - UUID identifiers.
 - Required fields.
 - String length limits.
+- Multilingual fields (2.5).
 - Email format.
 - Password requirements.
 - Enum values.

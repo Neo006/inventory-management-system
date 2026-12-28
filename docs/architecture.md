@@ -471,7 +471,19 @@ If neither mechanism works (for example, IndexedDB is blocked), the client never
 - Sentences are not built by joining translated fragments, and counts use i18next plural rules.
 - Zod schemas return translation keys, so that visible errors change with the language.
 - Server error messages are not shown. The UI chooses its own text from `error.code`, with more specific text per action where needed. Field errors in `details` are attached to their fields with translated text.
-- Data entered by users, such as product names and notes, is not translated.
+- Fixed system values, such as roles, statuses, movement types and stock reasons, are stored and returned as codes and translated from the files in `locales/`.
+- Free-form text entered by users is not translated and is shown in its original language, except for the multilingual catalog fields below.
+
+### Multilingual Catalog Data
+
+- Product and category names and descriptions exist in English, Armenian and Russian, in separate database columns. Suppliers, users, inventory balances, stock movements and refresh tokens have no multilingual columns.
+- The API always returns all translations. `name` and `description` are the English values; `nameHy`, `nameRu`, `descriptionHy` and `descriptionRu` are the others.
+- The frontend picks the value for the selected language and falls back to the English one when it is `null`, separately for names and descriptions. One shared helper in `lib/` does this for every feature.
+- Changing the language requires no new request, except for lists sorted by product name. Those are sorted on the server before pagination, so the client sends the selected language as `lang`, includes it in the query key and fetches again.
+- Create and edit forms have inputs for all three languages. Only the English name is required.
+- Search runs on the server and matches names in all languages, whatever the selected language.
+- Sorting by name uses the displayed name: the selected translation, or the English name when there is none. `lang` affects only the order.
+- The database enforces that category names are unique per displayed language (database-design.md 6.1). Product names are not unique.
 
 ## 5.7 UI Conventions
 
@@ -844,6 +856,7 @@ The application must handle:
 - Controllers must not duplicate global error formatting.
 - Services must throw meaningful application errors.
 - Database errors must be translated into appropriate application errors where necessary.
+- A `DUPLICATE_RESOURCE` error names the conflicting field in `details`.
 - Internal stack traces must never be returned to clients in production.
 - All error responses must follow the standard API response structure.
 

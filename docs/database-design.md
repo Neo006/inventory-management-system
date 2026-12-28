@@ -210,15 +210,21 @@ Stores product categories.
 | Column | Type | Constraints | Description |
 |---|---|---|---|
 | id | UUID | PK | Category identifier |
-| name | VARCHAR(150) | UNIQUE ignoring case, NOT NULL | Category name |
-| description | TEXT | NULL | Description |
+| name | VARCHAR(150) | NOT NULL, unique per displayed language (6.1) | Category name in English |
+| name_hy | VARCHAR(150) | NULL | Category name in Armenian |
+| name_ru | VARCHAR(150) | NULL | Category name in Russian |
+| description | TEXT | NULL | Description in English |
+| description_hy | TEXT | NULL | Description in Armenian |
+| description_ru | TEXT | NULL | Description in Russian |
 | status | EntityStatus | NOT NULL, DEFAULT ACTIVE | Category status |
 | created_at | TIMESTAMPTZ | NOT NULL | Creation timestamp |
 | updated_at | TIMESTAMPTZ | NOT NULL | Last update timestamp |
 
 Rules:
 
-- Category names must be unique ignoring letter case.
+- The English name is required; the Armenian and Russian names and all descriptions are optional.
+- Names must be unique ignoring letter case in each displayed language (6.1).
+- A missing translation is stored as NULL, never as a blank string.
 - Inactive categories cannot be newly assigned to products.
 - Existing product relationships must remain intact when a category becomes inactive.
 - Physical deletion is allowed only when no products reference the category.
@@ -257,9 +263,13 @@ Stores product information.
 | Column | Type | Constraints | Description |
 |---|---|---|---|
 | id | UUID | PK | Product identifier |
-| name | VARCHAR(200) | NOT NULL | Product name |
+| name | VARCHAR(200) | NOT NULL | Product name in English |
+| name_hy | VARCHAR(200) | NULL | Product name in Armenian |
+| name_ru | VARCHAR(200) | NULL | Product name in Russian |
 | sku | VARCHAR(100) | UNIQUE ignoring case, NOT NULL | Stock Keeping Unit |
-| description | TEXT | NULL | Product description, at most 2,000 characters (enforced by the API) |
+| description | TEXT | NULL | Description in English, at most 2,000 characters (enforced by the API) |
+| description_hy | TEXT | NULL | Description in Armenian, same limit |
+| description_ru | TEXT | NULL | Description in Russian, same limit |
 | category_id | UUID | FK, NOT NULL | Product category |
 | supplier_id | UUID | FK, NULL | Default supplier |
 | cost_price | NUMERIC(14,2) | NOT NULL | Product cost |
@@ -273,6 +283,9 @@ Stores product information.
 Rules:
 
 - SKU must be unique ignoring letter case, across all product records, including soft-deleted products.
+- The English name is required; the Armenian and Russian names and all descriptions are optional.
+- Product names are not unique in any language.
+- A missing translation is stored as NULL, never as a blank string.
 - Cost price cannot be negative.
 - Selling price cannot be negative.
 - Minimum stock cannot be negative.
@@ -457,6 +470,36 @@ Category names and product SKUs are also unique ignoring letter case, through un
 
 The `stock_movements.corrects_movement_id` partial unique index must enforce at most one direct correction per original movement.
 
+Category names are unique in each displayed language. The displayed name is the translation, or the English name when the translation is NULL. `categories` needs these unique indexes:
+
+| Language | Indexed expression |
+|---|---|
+| English | `lower(name)` |
+| Armenian | `lower(COALESCE(name_hy, name))` |
+| Russian | `lower(COALESCE(name_ru, name))` |
+
+- An untranslated English name therefore conflicts with another record's identical translation in that language.
+- One record may use the same text in several languages.
+- Removing a translation fails if the English name is already displayed by another record in that language.
+- The same text may appear in different languages on different records if it is never displayed twice in one language.
+
+The translation columns and the Armenian and Russian indexes are added by a new migration.
+
+Product names have no unique index.
+
+### Sorting by Displayed Name
+
+Product lists sorted by name order by `COALESCE(name_hy, name)` for Armenian, `COALESCE(name_ru, name)` for Russian and `name` for English, according to the database collation, with a unique column as the tie-breaker. The sort happens in the database, before pagination.
+
+### Multilingual Data Scope
+
+Only `categories` and `products` have multilingual columns. `users`, `suppliers`, `inventory_balances`, `stock_movements` and `refresh_tokens` have none. Translations are stored in separate nullable columns, not in JSON. Fixed values, such as statuses and movement reasons, are stored as codes and translated by the frontend.
+
+### Migration of Existing Data
+
+- Existing `name` and `description` values become the English values. The new columns start as NULL.
+- Existing values that are not in English must be identified and corrected.
+
 ## 6.2 Check Constraints
 
 The database must enforce:
@@ -621,10 +664,11 @@ Examples of database-specific migration requirements:
 - Partial unique index for corrective movements.
 - Additional CHECK constraints where needed.
 - Specialized indexes where required.
+- Unique expression indexes for category names (6.1).
 
 The generated Prisma Client must be used for normal database operations.
 
-Raw SQL should be limited to cases where Prisma does not provide the required database functionality, such as row-level locking.
+Raw SQL should be limited to cases where Prisma does not provide the required database functionality, such as row-level locking or sorting by displayed name (6.1). It must be parameterized and stay in repositories.
 
 ---
 
@@ -634,7 +678,7 @@ The following rules are mandatory:
 
 1. Passwords must be hashed before storage.
 2. Refresh tokens must be stored as hashes.
-3. Product SKU must remain unique.
+3. Product SKU must remain unique, and category names unique per displayed language.
 4. Inventory quantity cannot become negative.
 5. Every successful stock operation must create a history record.
 6. Inventory balance updates and history insertion must be atomic.
