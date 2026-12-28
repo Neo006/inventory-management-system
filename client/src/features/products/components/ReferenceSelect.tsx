@@ -17,6 +17,7 @@ function referenceName(reference: Reference, language: Language): string {
 interface ReferenceSelectProps {
   kind: ReferenceKind;
   label: string;
+  required?: boolean;
   value: Reference | null;
   onChange: (reference: Reference | null) => void;
   /** Omitted to offer every status. */
@@ -27,7 +28,10 @@ interface ReferenceSelectProps {
 
 /** A searchable select of categories or suppliers, named in the selected language. */
 export const ReferenceSelect = forwardRef<HTMLInputElement, ReferenceSelectProps>(
-  function ReferenceSelect({ kind, label, value, onChange, status, error, onBlur }, ref) {
+  function ReferenceSelect(
+    { kind, label, required, value, onChange, status, error, onBlur },
+    ref,
+  ) {
     const language = useLanguage();
     const [search, setSearch] = useState<string | null>(null);
     const query = useReferenceSearch(kind, search, status);
@@ -41,6 +45,7 @@ export const ReferenceSelect = forwardRef<HTMLInputElement, ReferenceSelectProps
       <SearchableSelect
         ref={ref}
         label={label}
+        required={required}
         value={value && option(value)}
         options={found.map(option)}
         onSearch={(term) => {

@@ -380,3 +380,12 @@ textarea.control {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+// Drawn by the style, so that the label's text stays the same. The input says that it is
+// required, so the second `content` gives the asterisk no spoken text where supported.
+.field__label--required::after {
+  content: '*';
+  content: '*' / '';
+  margin-left: var(--space-1);
+  color: var(--color-danger);
+}

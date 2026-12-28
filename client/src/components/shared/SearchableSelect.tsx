@@ -22,6 +22,7 @@ export interface SelectOption {
 
 export interface SearchableSelectProps {
   label: string;
+  required?: boolean | undefined;
   value: SelectOption | null;
   onChange: (option: SelectOption | null) => void;
   /** Asks for the options matching a term; the server does the searching. */
@@ -42,6 +43,7 @@ export const SearchableSelect = forwardRef<HTMLInputElement, SearchableSelectPro
   function SearchableSelect(
     {
       label,
+      required,
       value,
       onChange,
       onSearch,
@@ -147,7 +149,7 @@ export const SearchableSelect = forwardRef<HTMLInputElement, SearchableSelectPro
     };
 
     return (
-      <Field label={label} error={error}>
+      <Field label={label} required={required} error={error}>
         {(control) => (
           <div className="combobox">
             <div className="combobox__row">

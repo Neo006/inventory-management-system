@@ -512,3 +512,15 @@ describe('languages', () => {
     );
   });
 });
+
+describe('required fields', () => {
+  it('marks only them', async () => {
+    const { user } = open();
+    await user.click(await findButton('New category'));
+
+    const dialog = screen.getByRole('dialog');
+    const marked = [...dialog.querySelectorAll('.field__label--required')];
+    expect(marked.map((label) => label.textContent)).toEqual(['Name (English)']);
+    expect(dialog.querySelectorAll('[aria-required="true"]')).toHaveLength(1);
+  });
+});

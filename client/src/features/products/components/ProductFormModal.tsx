@@ -125,10 +125,12 @@ function ReferenceField({
   control,
   name,
   label,
+  required,
 }: {
   control: Control<ProductInput, unknown, ProductValues>;
   name: 'category' | 'supplier';
   label: string;
+  required?: boolean;
 }): ReactElement {
   const {
     field: { ref, value, onChange, onBlur },
@@ -141,6 +143,7 @@ function ReferenceField({
       ref={ref}
       kind={name === 'category' ? 'categories' : 'suppliers'}
       label={label}
+      {...(required && { required })}
       value={value}
       onChange={onChange}
       onBlur={onBlur}
@@ -249,6 +252,7 @@ export function ProductFormModal({
           control={control}
           name="sku"
           label={t('products.form.sku')}
+          required
           autoComplete="off"
           data-autofocus
         />
@@ -256,6 +260,7 @@ export function ProductFormModal({
           control={control}
           name="category"
           label={t('products.form.category')}
+          required
         />
         <ReferenceField
           control={control}
@@ -266,6 +271,7 @@ export function ProductFormModal({
           control={control}
           name="costPrice"
           label={t('products.form.costPrice')}
+          required
           inputMode="decimal"
           autoComplete="off"
         />
@@ -273,6 +279,7 @@ export function ProductFormModal({
           control={control}
           name="sellingPrice"
           label={t('products.form.sellingPrice')}
+          required
           inputMode="decimal"
           autoComplete="off"
         />
@@ -294,6 +301,7 @@ export function ProductFormModal({
               control={control}
               name={group.name}
               label={t(group.nameLabel)}
+              required={group.language === 'en'}
               lang={group.language}
               autoComplete="off"
             />

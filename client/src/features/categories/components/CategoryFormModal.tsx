@@ -193,6 +193,7 @@ export function CategoryFormModal({
               control={control}
               name={group.name}
               label={t(group.nameLabel)}
+              required={group.language === 'en'}
               lang={group.language}
               autoComplete="off"
               data-autofocus={group.language === 'en' || undefined}
