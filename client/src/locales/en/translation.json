@@ -179,7 +179,7 @@
     "sort": {
       "createdAt": "Date created",
       "name": "Name",
-      "sku": "SKU",
+      "sku": "Product code (SKU)",
       "costPrice": "Cost price",
       "sellingPrice": "Selling price",
       "asc": "Ascending",
@@ -196,7 +196,7 @@
     },
     "columns": {
       "name": "Name",
-      "sku": "SKU",
+      "sku": "Product code (SKU)",
       "category": "Category",
       "supplier": "Supplier",
       "costPrice": "Cost price",
@@ -227,7 +227,8 @@
     "form": {
       "createTitle": "New product",
       "editTitle": "Edit product",
-      "sku": "SKU",
+      "sku": "Product code (SKU)",
+      "skuPlaceholder": "e.g. TEST-001",
       "category": "Category",
       "supplier": "Supplier (optional)",
       "costPrice": "Cost price (AMD)",

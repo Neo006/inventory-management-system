@@ -179,7 +179,7 @@
     "sort": {
       "createdAt": "Ստեղծման ամսաթիվ",
       "name": "Անվանում",
-      "sku": "SKU",
+      "sku": "Ապրանքի կոդ (SKU)",
       "costPrice": "Ինքնարժեք",
       "sellingPrice": "Վաճառքի գին",
       "asc": "Աճման կարգով",
@@ -196,7 +196,7 @@
     },
     "columns": {
       "name": "Անվանում",
-      "sku": "SKU",
+      "sku": "Ապրանքի կոդ (SKU)",
       "category": "Կատեգորիա",
       "supplier": "Մատակարար",
       "costPrice": "Ինքնարժեք",
@@ -227,7 +227,8 @@
     "form": {
       "createTitle": "Նոր ապրանք",
       "editTitle": "Խմբագրել ապրանքը",
-      "sku": "SKU",
+      "sku": "Ապրանքի կոդ (SKU)",
+      "skuPlaceholder": "օր. TEST-001",
       "category": "Կատեգորիա",
       "supplier": "Մատակարար (ոչ պարտադիր)",
       "costPrice": "Ինքնարժեք (AMD)",

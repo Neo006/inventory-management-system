@@ -191,7 +191,7 @@ describe('list', () => {
 describe('create', () => {
   async function fill(user: ReturnType<typeof open>['user']): Promise<void> {
     await user.click(await findButton('New product'));
-    await user.type(field('SKU'), ' KB-1 ');
+    await user.type(field('Product code (SKU)'), ' KB-1 ');
     await pick(user, 'Category', 'Electronics');
     await user.type(field('Cost price (AMD)'), '1200.5');
     await user.type(field('Selling price (AMD)'), '1800');
@@ -260,8 +260,8 @@ describe('create', () => {
     server.failNext('POST /products', [409, 'DUPLICATE_RESOURCE']);
     await user.click(button('Create'));
 
-    await waitFor(() => expect(field('SKU')).toHaveFocus());
-    expect(field('SKU')).toHaveAccessibleDescription(/already exists/);
+    await waitFor(() => expect(field('Product code (SKU)')).toHaveFocus());
+    expect(field('Product code (SKU)')).toHaveAccessibleDescription(/already exists/);
     expect(field('Name (En)')).toHaveValue('Keyboard');
   });
 
@@ -468,7 +468,7 @@ describe('details', () => {
 describe('references, failures and input', () => {
   async function fillRequired(user: ReturnType<typeof open>['user']): Promise<void> {
     await user.click(await findButton('New product'));
-    await user.type(field('SKU'), 'KB-1');
+    await user.type(field('Product code (SKU)'), 'KB-1');
     await user.type(field('Name (En)'), 'Keyboard');
     await user.type(field('Cost price (AMD)'), '1');
     await user.type(field('Selling price (AMD)'), '2');
@@ -492,7 +492,7 @@ describe('references, failures and input', () => {
     const { user, server } = open();
     server.deactivateCategory(ELECTRONICS.id);
     await user.click(await findButton('Edit Mouse (WM-001)'));
-    await user.type(field('SKU'), '-B');
+    await user.type(field('Product code (SKU)'), '-B');
     await user.click(button('Save'));
     await screen.findByText('Product updated.');
 
@@ -560,12 +560,32 @@ describe('required fields', () => {
     const dialog = screen.getByRole('dialog');
     const marked = [...dialog.querySelectorAll('.field__label--required')];
     expect(marked.map((label) => label.textContent)).toEqual([
-      'SKU',
+      'Product code (SKU)',
       'Category',
       'Cost price (AMD)',
       'Selling price (AMD)',
       'Name (En)',
     ]);
     expect(dialog.querySelectorAll('[aria-required="true"]')).toHaveLength(5);
+  });
+});
+
+describe('product code', () => {
+  it.each([
+    ['en', 'Product code (SKU)', 'e.g. TEST-001'],
+    ['hy', 'Ապրանքի կոդ (SKU)', 'օր. TEST-001'],
+    ['ru', 'Код товара (SKU)', 'например, TEST-001'],
+  ])('is named so in %s, in the list and both forms', async (language, label, hint) => {
+    window.localStorage.setItem('ims.language', language);
+    const { user } = open({ products: [MOUSE] });
+    await table();
+    expect(screen.getByRole('columnheader', { name: label })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: label })).toHaveValue('sku');
+
+    for (const opener of ['.page-header button', '.row-actions button']) {
+      await user.click(document.querySelector<HTMLElement>(opener)!);
+      expect(field(label)).toHaveAttribute('placeholder', hint);
+      await user.keyboard('{Escape}');
+    }
   });
 });

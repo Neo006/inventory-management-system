@@ -252,6 +252,7 @@ export function ProductFormModal({
           control={control}
           name="sku"
           label={t('products.form.sku')}
+          placeholder={t('products.form.skuPlaceholder')}
           required
           autoComplete="off"
           data-autofocus

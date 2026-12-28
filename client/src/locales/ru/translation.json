@@ -183,7 +183,7 @@
     "sort": {
       "createdAt": "Дате создания",
       "name": "Названию",
-      "sku": "SKU",
+      "sku": "Код товара (SKU)",
       "costPrice": "Себестоимости",
       "sellingPrice": "Цене продажи",
       "asc": "По возрастанию",
@@ -200,7 +200,7 @@
     },
     "columns": {
       "name": "Название",
-      "sku": "SKU",
+      "sku": "Код товара (SKU)",
       "category": "Категория",
       "supplier": "Поставщик",
       "costPrice": "Себестоимость",
@@ -231,7 +231,8 @@
     "form": {
       "createTitle": "Новый товар",
       "editTitle": "Изменить товар",
-      "sku": "SKU",
+      "sku": "Код товара (SKU)",
+      "skuPlaceholder": "например, TEST-001",
       "category": "Категория",
       "supplier": "Поставщик (необязательно)",
       "costPrice": "Себестоимость (AMD)",
