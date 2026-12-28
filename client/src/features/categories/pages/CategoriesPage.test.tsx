@@ -524,3 +524,68 @@ describe('required fields', () => {
     expect(dialog.querySelectorAll('[aria-required="true"]')).toHaveLength(1);
   });
 });
+
+describe('description tooltip', () => {
+  afterEach(() => window.localStorage.clear());
+
+  const LONG = makeCategory('Long', {
+    description: 'English text. '.repeat(200).trim(),
+    descriptionHy: 'Հայերեն տեքստ։ '.repeat(200).trim(),
+    descriptionRu: 'Русский текст. '.repeat(200).trim(),
+  });
+
+  /** jsdom lays nothing out, so the sizes that tell cut-off text are stated. */
+  function cutOff(truncated: boolean): void {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(
+      truncated ? 100 : 60,
+    );
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(60);
+  }
+
+  const tooltip = (): Element | null => document.querySelector('.tooltip');
+  const cell = (): HTMLElement => document.querySelector<HTMLElement>('.description')!;
+
+  it.each([
+    ['en', LONG.description],
+    ['hy', LONG.descriptionHy],
+    ['ru', LONG.descriptionRu],
+  ])('shows the whole %s description while hovered', async (language, text) => {
+    window.localStorage.setItem('ims.language', language);
+    const { user } = open({ categories: [LONG] });
+    await table();
+    cutOff(true);
+    expect(tooltip()).toBeNull();
+
+    await user.hover(cell());
+    expect(tooltip()?.textContent).toBe(text);
+
+    await user.unhover(cell());
+    await waitFor(() => expect(tooltip()).toBeNull());
+  });
+
+  it('stays while the pointer is on it, and closes with Escape', async () => {
+    const { user } = open({ categories: [LONG] });
+    await table();
+    cutOff(true);
+
+    await user.hover(cell());
+    await user.hover(tooltip()!);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(tooltip()).not.toBeNull();
+
+    await user.keyboard('{Escape}');
+    expect(tooltip()).toBeNull();
+  });
+
+  it('does not appear for text that fits, or on other cells', async () => {
+    const { user } = open({ categories: [LONG] });
+    await table();
+    cutOff(false);
+    await user.hover(cell());
+    expect(tooltip()).toBeNull();
+
+    cutOff(true);
+    await user.hover(screen.getByRole('cell', { name: 'Long' }));
+    expect(tooltip()).toBeNull();
+  });
+});

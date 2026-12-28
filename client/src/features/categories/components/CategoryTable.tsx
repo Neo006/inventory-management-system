@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../../components/ui/Button';
 import { Table, type TableColumn } from '../../../components/ui/Table';
+import { TruncatedText } from '../../../components/ui/TruncatedText';
 import { localizedDescription, localizedName, useLanguage } from '../../../lib/localized';
 import type { Category } from '../types';
 
@@ -39,7 +40,10 @@ export function CategoryTable({
       key: 'description',
       header: t('categories.columns.description'),
       cell: (row) => (
-        <div className="description">{localizedDescription(row, language)}</div>
+        <TruncatedText
+          className="description"
+          text={localizedDescription(row, language)}
+        />
       ),
     },
     {
