@@ -502,7 +502,7 @@ client/src/
 
 #### Categories
 
-Completed with English names and descriptions; the next step adds the translations.
+Completed with English, Armenian and Russian names and descriptions, with English fallback.
 
 - Category list.
 - Create and edit forms.
