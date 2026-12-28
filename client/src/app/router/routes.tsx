@@ -2,6 +2,8 @@ import type { RouteObject } from 'react-router-dom';
 
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
+import { ProductDetailsPage } from '../../features/products/pages/ProductDetailsPage';
+import { ProductsPage } from '../../features/products/pages/ProductsPage';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { MainLayout } from '../layouts/MainLayout';
 import { RequireAnonymous, RequireAuth, RequireRole } from './guards';
@@ -25,7 +27,8 @@ export const routes: RouteObject[] = [
         element: <MainLayout />,
         children: [
           { path: '/', element: <PlaceholderPage page="dashboard" /> },
-          { path: '/products', element: <PlaceholderPage page="products" /> },
+          { path: '/products', element: <ProductsPage /> },
+          { path: '/products/:id', element: <ProductDetailsPage /> },
           { path: '/categories', element: <CategoriesPage /> },
           { path: '/suppliers', element: <PlaceholderPage page="suppliers" /> },
           { path: '/stock', element: <PlaceholderPage page="stock" /> },

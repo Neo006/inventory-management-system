@@ -398,6 +398,7 @@ Role-based UI restrictions must improve the user experience but must never repla
 |---|---|
 | `/login` | Signed-out users |
 | `/` (dashboard), `/products`, `/categories`, `/suppliers` | All roles |
+| `/products/:id` (product details) | All roles |
 | `/stock`, `/stock/history`, `/stock/in`, `/stock/out` | All roles |
 | `/users` | Admin |
 | `/forbidden` | Signed-in users |

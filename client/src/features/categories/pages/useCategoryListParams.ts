@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { MAX_SEARCH_LENGTH } from '../components/CategoryFilters';
+import { MAX_SEARCH_LENGTH } from '../../../hooks/useSearchDraft';
 import type { CategoryListParams } from '../types';
 
 // The server's limit.

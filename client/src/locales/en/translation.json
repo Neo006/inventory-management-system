@@ -159,5 +159,147 @@
       "notFound": "This category no longer exists.",
       "inUse": "Products still use this category, possibly deleted ones, so it cannot be deleted. You can deactivate it instead."
     }
+  },
+  "products": {
+    "new": "New product",
+    "tableCaption": "Product list",
+    "empty": "There are no products yet.",
+    "noMatches": "No products match.",
+    "noSupplier": "No supplier",
+    "filters": {
+      "search": "Search by name or SKU",
+      "category": "Category filter",
+      "supplier": "Supplier filter",
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "sortBy": "Sort by",
+      "sortOrder": "Order",
+      "unknown": "Unknown"
+    },
+    "sort": {
+      "createdAt": "Date created",
+      "name": "Name",
+      "sku": "SKU",
+      "costPrice": "Cost price",
+      "sellingPrice": "Selling price",
+      "asc": "Ascending",
+      "desc": "Descending"
+    },
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "stockStatus": {
+      "IN_STOCK": "In stock",
+      "LOW_STOCK": "Low stock",
+      "OUT_OF_STOCK": "Out of stock"
+    },
+    "columns": {
+      "name": "Name",
+      "sku": "SKU",
+      "category": "Category",
+      "supplier": "Supplier",
+      "costPrice": "Cost price",
+      "sellingPrice": "Selling price",
+      "quantity": "Quantity",
+      "stock": "Stock",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "delete": "Delete",
+      "editNamed": "Edit {{name}}",
+      "activateNamed": "Activate {{name}}",
+      "deactivateNamed": "Deactivate {{name}}",
+      "deleteNamed": "Delete {{name}}"
+    },
+    "details": {
+      "title": "Product",
+      "back": "Back to products",
+      "absent": "This product does not exist or has been deleted.",
+      "minimumStock": "Minimum stock",
+      "createdAt": "Created",
+      "updatedAt": "Updated"
+    },
+    "form": {
+      "createTitle": "New product",
+      "editTitle": "Edit product",
+      "sku": "SKU",
+      "category": "Category",
+      "supplier": "Supplier (optional)",
+      "costPrice": "Cost price (AMD)",
+      "sellingPrice": "Selling price (AMD)",
+      "minimumStock": "Minimum stock",
+      "translationHint": "Only the English name is required. Where a translation is empty, the English text is shown.",
+      "nameEn": "Name (English)",
+      "nameHy": "Name (Armenian)",
+      "nameRu": "Name (Russian)",
+      "descriptionEn": "Description (English)",
+      "descriptionHy": "Description (Armenian)",
+      "descriptionRu": "Description (Russian)",
+      "create": "Create",
+      "save": "Save"
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate product",
+      "deactivateMessage": "“{{name}}” can no longer be used in stock operations until it is activated again.",
+      "deleteTitle": "Delete product",
+      "deleteMessage": "Delete “{{name}}”? It leaves the product lists and cannot be restored here. Its stock history is kept."
+    },
+    "toast": {
+      "created": "Product created.",
+      "updated": "Product updated.",
+      "activated": "Product activated.",
+      "deactivated": "Product deactivated.",
+      "deleted": "Product deleted."
+    },
+    "errors": {
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Use at most 200 characters.",
+      "skuRequired": "Enter a SKU.",
+      "skuTooLong": "Use at most 100 characters.",
+      "descriptionTooLong": "Use at most 2000 characters.",
+      "categoryRequired": "Choose a category.",
+      "price": "Enter an amount such as 1500 or 1500.50, with at most 2 decimals.",
+      "minimumStock": "Enter a whole number from 0 to 2147483647.",
+      "duplicateSku": "A product with this SKU already exists, possibly a deleted one.",
+      "inactiveReference": "The selected category or supplier is inactive. Choose another.",
+      "notFound": "The product, category or supplier no longer exists."
+    }
+  },
+  "movements": {
+    "recent": "Recent stock movements",
+    "empty": "There are no stock movements yet.",
+    "failed": "The stock movements could not be loaded.",
+    "columns": {
+      "date": "Date",
+      "type": "Type",
+      "reason": "Reason",
+      "quantity": "Quantity",
+      "stock": "Stock",
+      "user": "User"
+    },
+    "type": {
+      "IN": "Stock in",
+      "OUT": "Stock out"
+    },
+    "reason": {
+      "PURCHASE": "Purchase",
+      "CUSTOMER_RETURN": "Customer return",
+      "INITIAL_STOCK": "Initial stock",
+      "MANUAL_ADDITION": "Manual addition",
+      "DAMAGED": "Damaged",
+      "EXPIRED": "Expired",
+      "LOST": "Lost",
+      "INTERNAL_USE": "Internal use",
+      "OTHER": "Other"
+    },
+    "correctionType": {
+      "IN": "Stock in (correction)",
+      "OUT": "Stock out (correction)"
+    }
   }
 }

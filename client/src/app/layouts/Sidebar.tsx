@@ -23,8 +23,9 @@ export function Sidebar(): ReactElement | null {
       <ul className="sidebar__list">
         {items.map((item) => (
           <li key={item.to}>
-            {/* `end`: "/stock" is not the current page on "/stock/history". */}
-            <NavLink className="sidebar__link" to={item.to} end>
+            {/* `end`: "/stock" is not the current page on "/stock/history", while
+                "/products" stays current on a product's page. */}
+            <NavLink className="sidebar__link" to={item.to} end={item.to === '/stock'}>
               {t(`pages.${item.page}`)}
             </NavLink>
           </li>

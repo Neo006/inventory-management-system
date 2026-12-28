@@ -327,7 +327,7 @@ describe('language switcher', () => {
   ])('translates the page to %s and remembers it', async (code, products, label) => {
     const { user, unmount } = await open();
 
-    await user.selectOptions(screen.getByRole('combobox'), code);
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Language' }), code);
 
     expect(screen.getByRole('heading', { level: 1, name: products })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: products })).toBeInTheDocument();

@@ -344,3 +344,39 @@ textarea.control {
 .form-error {
   color: var(--color-danger);
 }
+
+// Colour is never the only sign: each badge has its own text.
+.badge--in-stock {
+  color: var(--color-success);
+}
+
+.badge--low-stock {
+  color: var(--color-warning);
+}
+
+.badge--out-of-stock {
+  color: var(--color-danger);
+}
+
+// The terms and values of a record, in as many columns as fit.
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: var(--space-4);
+
+  dt {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.product-description {
+  max-width: 60rem;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

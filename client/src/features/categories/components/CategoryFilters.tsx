@@ -1,12 +1,10 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Input, Select } from '../../../components/ui/controls';
 import { Field } from '../../../components/ui/Field';
+import { MAX_SEARCH_LENGTH, useSearchDraft } from '../../../hooks/useSearchDraft';
 import type { CategoryStatus } from '../types';
-
-export const SEARCH_DEBOUNCE_MS = 300;
-export const MAX_SEARCH_LENGTH = 255;
 
 interface CategoryFiltersProps {
   search: string;
@@ -23,24 +21,7 @@ export function CategoryFilters({
   onStatusChange,
 }: CategoryFiltersProps): ReactElement {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(search);
-  const [seen, setSeen] = useState(search);
-
-  // The search can change from outside, for example with the Back button.
-  if (search !== seen) {
-    setSeen(search);
-    if (search !== draft.trim()) {
-      setDraft(search);
-    }
-  }
-
-  useEffect(() => {
-    if (draft.trim() === search) {
-      return;
-    }
-    const timer = setTimeout(() => onSearchChange(draft.trim()), SEARCH_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [draft, search, onSearchChange]);
+  const [draft, setDraft] = useSearchDraft(search, onSearchChange);
 
   return (
     <div className="toolbar">
