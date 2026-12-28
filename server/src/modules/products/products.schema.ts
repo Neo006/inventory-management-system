@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { listQueryShape, optionalText, requiredText, uuidSchema } from '../../utils/schemas';
+import {
+  langSchema,
+  listQueryShape,
+  optionalName,
+  optionalText,
+  requiredText,
+  uuidSchema,
+} from '../../utils/schemas';
 
 /** The largest value of a PostgreSQL INTEGER. */
 const MAX_MINIMUM_STOCK = 2_147_483_647;
@@ -15,7 +22,15 @@ const money = z
 export const MAX_DESCRIPTION_LENGTH = 2000;
 
 const name = requiredText(200);
+const translatedName = optionalName(200).optional();
 const description = optionalText(MAX_DESCRIPTION_LENGTH).optional();
+const translations = {
+  nameHy: translatedName,
+  nameRu: translatedName,
+  description,
+  descriptionHy: description,
+  descriptionRu: description,
+};
 const sku = requiredText(100);
 const categoryId = uuidSchema('A valid category id is required');
 const supplierId = uuidSchema('A valid supplier id is required');
@@ -30,12 +45,13 @@ export const listProductsQuerySchema = z.strictObject({
   status: status.optional(),
   sortBy: z.enum(['name', 'sku', 'costPrice', 'sellingPrice', 'createdAt']).default('createdAt'),
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
+  lang: langSchema,
 });
 
 export const createProductSchema = z.strictObject({
   name,
   sku,
-  description,
+  ...translations,
   categoryId,
   supplierId: supplierId.nullable().optional(),
   costPrice: money,
@@ -48,7 +64,7 @@ export const updateProductSchema = z
   .strictObject({
     name: name.optional(),
     sku: sku.optional(),
-    description,
+    ...translations,
     categoryId: categoryId.optional(),
     supplierId: supplierId.nullable().optional(),
     costPrice: money.optional(),

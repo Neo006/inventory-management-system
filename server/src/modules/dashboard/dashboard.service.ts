@@ -22,16 +22,26 @@ export function getOverviewService(): Promise<DashboardOverview> {
 export async function getLowStockProductsService({
   page,
   limit,
+  lang,
 }: ProductListQuery): Promise<StockLevelProductList> {
-  const { items, totalItems } = await findLowStockProductsRepository((page - 1) * limit, limit);
+  const { items, totalItems } = await findLowStockProductsRepository(
+    lang,
+    (page - 1) * limit,
+    limit,
+  );
   return toPage(items, totalItems, page, limit);
 }
 
 export async function getOutOfStockProductsService({
   page,
   limit,
+  lang,
 }: ProductListQuery): Promise<StockLevelProductList> {
-  const { items, totalItems } = await findOutOfStockProductsRepository((page - 1) * limit, limit);
+  const { items, totalItems } = await findOutOfStockProductsRepository(
+    lang,
+    (page - 1) * limit,
+    limit,
+  );
   return toPage(items, totalItems, page, limit);
 }
 

@@ -18,10 +18,12 @@ import type { DeletedProduct, ProductDetails, ProductList } from './products.typ
 
 const productNotFound = () => new AppError(404, 'RESOURCE_NOT_FOUND', 'Product not found.');
 
-/** The SKU is the only unique field a caller can set. */
+/** The SKU is the only unique field a caller can set; names may repeat. */
 function toWriteError(error: unknown): unknown {
   return isPrismaError(error, 'P2002')
-    ? new AppError(409, 'DUPLICATE_RESOURCE', 'A product with this SKU already exists.')
+    ? new AppError(409, 'DUPLICATE_RESOURCE', 'A product with this SKU already exists.', [
+        { field: 'sku', message: 'This SKU is already taken.' },
+      ])
     : error;
 }
 
@@ -48,11 +50,31 @@ async function assertReferences(
   }
 }
 
+/** The optional fields that were sent. An omitted one is left out, so it stays unchanged. */
+function sentTranslations({
+  nameHy,
+  nameRu,
+  description,
+  descriptionHy,
+  descriptionRu,
+}: Pick<
+  UpdateProductInput,
+  'nameHy' | 'nameRu' | 'description' | 'descriptionHy' | 'descriptionRu'
+>) {
+  return {
+    ...(nameHy !== undefined && { nameHy }),
+    ...(nameRu !== undefined && { nameRu }),
+    ...(description !== undefined && { description }),
+    ...(descriptionHy !== undefined && { descriptionHy }),
+    ...(descriptionRu !== undefined && { descriptionRu }),
+  };
+}
+
 export async function getProductsService(query: ListProductsQuery): Promise<ProductList> {
-  const { page, limit, sortBy, sortOrder, ...filter } = query;
+  const { page, limit, sortBy, sortOrder, lang, ...filter } = query;
   const { items, totalItems } = await findProductsRepository(
     filter,
-    { sortBy, sortOrder },
+    { sortBy, sortOrder, lang },
     (page - 1) * limit,
     limit,
   );
@@ -66,8 +88,7 @@ export async function getProductByIdService(id: string): Promise<ProductDetails>
 }
 
 export async function createProductService(input: CreateProductInput): Promise<ProductDetails> {
-  const { name, sku, description, categoryId, supplierId, costPrice, sellingPrice, minimumStock } =
-    input;
+  const { name, sku, categoryId, supplierId, costPrice, sellingPrice, minimumStock } = input;
   try {
     return await withProductTransactionRepository(async (products) => {
       await assertReferences(products, categoryId, supplierId);
@@ -77,7 +98,7 @@ export async function createProductService(input: CreateProductInput): Promise<P
         categoryId,
         costPrice,
         sellingPrice,
-        ...(description !== undefined && { description }),
+        ...sentTranslations(input),
         ...(supplierId !== undefined && { supplierId }),
         ...(minimumStock !== undefined && { minimumStock }),
       });
@@ -94,7 +115,6 @@ export async function updateProductService(
   const {
     name,
     sku,
-    description,
     categoryId,
     supplierId,
     costPrice,
@@ -118,7 +138,7 @@ export async function updateProductService(
       return products.update(id, {
         ...(name !== undefined && { name }),
         ...(sku !== undefined && { sku }),
-        ...(description !== undefined && { description }),
+        ...sentTranslations(input),
         ...(categoryId !== undefined && { categoryId }),
         ...(supplierId !== undefined && { supplierId }),
         ...(costPrice !== undefined && { costPrice }),

@@ -5,6 +5,7 @@ import {
   createCategoryRepository,
   findCategoriesRepository,
   findCategoryByIdRepository,
+  findTakenCategoryNameRepository,
   updateCategoryRepository,
   withCategoryRemovalRepository,
 } from './categories.repository';
@@ -13,16 +14,40 @@ import type {
   ListCategoriesQuery,
   UpdateCategoryInput,
 } from './categories.schema';
-import type { CategoryDetails, CategoryList } from './categories.types';
+import type { CategoryDetails, CategoryList, CategoryNames } from './categories.types';
 
 const categoryNotFound = () => new AppError(404, 'RESOURCE_NOT_FOUND', 'Category not found.');
 
-/** The name is the only unique field a caller can set. */
-function toWriteError(error: unknown): unknown {
-  if (isPrismaError(error, 'P2002')) {
-    return new AppError(409, 'DUPLICATE_RESOURCE', 'A category with this name already exists.');
-  }
-  return isPrismaError(error, 'P2025') ? categoryNotFound() : error;
+/**
+ * Names are the only unique fields a caller can set. The database does not say reliably
+ * which of its expression indexes refused a write, so the taken name is looked up.
+ */
+async function duplicateName(
+  names: CategoryNames,
+  excludeId: string | null,
+): Promise<AppError> {
+  // The other category may be gone by now; the English name is then reported.
+  const field = (await findTakenCategoryNameRepository(names, excludeId)) ?? 'name';
+  return new AppError(409, 'DUPLICATE_RESOURCE', 'A category with this name already exists.', [
+    { field, message: 'This name is already taken.' },
+  ]);
+}
+
+/** The optional fields that were sent. An omitted one is left out, so it stays unchanged. */
+function sentTranslations({
+  nameHy,
+  nameRu,
+  description,
+  descriptionHy,
+  descriptionRu,
+}: Omit<UpdateCategoryInput, 'name' | 'status'>) {
+  return {
+    ...(nameHy !== undefined && { nameHy }),
+    ...(nameRu !== undefined && { nameRu }),
+    ...(description !== undefined && { description }),
+    ...(descriptionHy !== undefined && { descriptionHy }),
+    ...(descriptionRu !== undefined && { descriptionRu }),
+  };
 }
 
 export async function getCategoriesService(query: ListCategoriesQuery): Promise<CategoryList> {
@@ -38,14 +63,12 @@ export async function getCategoryByIdService(id: string): Promise<CategoryDetail
 }
 
 export async function createCategoryService(input: CreateCategoryInput): Promise<CategoryDetails> {
-  const { name, description } = input;
+  const { name, nameHy = null, nameRu = null } = input;
   try {
-    return await createCategoryRepository({
-      name,
-      ...(description !== undefined && { description }),
-    });
+    return await createCategoryRepository({ name, ...sentTranslations(input) });
   } catch (error) {
-    throw toWriteError(error);
+    if (!isPrismaError(error, 'P2002')) throw error;
+    throw await duplicateName({ name, nameHy, nameRu }, null);
   }
 }
 
@@ -53,15 +76,20 @@ export async function updateCategoryService(
   id: string,
   input: UpdateCategoryInput,
 ): Promise<CategoryDetails> {
-  const { name, description, status } = input;
+  const { name, status } = input;
   try {
     return await updateCategoryRepository(id, {
       ...(name !== undefined && { name }),
-      ...(description !== undefined && { description }),
+      ...sentTranslations(input),
       ...(status !== undefined && { status }),
     });
   } catch (error) {
-    throw toWriteError(error);
+    if (isPrismaError(error, 'P2025')) throw categoryNotFound();
+    if (!isPrismaError(error, 'P2002')) throw error;
+    // The names the category would have had, as the update changes only what it sends.
+    const current = await getCategoryByIdService(id);
+    const names = { ...current, ...sentTranslations(input), name: name ?? current.name };
+    throw await duplicateName(names, id);
   }
 }
 

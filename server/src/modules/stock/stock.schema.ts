@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { listQueryShape, optionalText, uuidSchema } from '../../utils/schemas';
+import { langSchema, listQueryShape, optionalText, uuidSchema } from '../../utils/schemas';
 import {
   MAX_NOTES_LENGTH,
   MAX_STOCK_QUANTITY,
@@ -41,6 +41,7 @@ export const listBalancesQuerySchema = z.strictObject({
   ...listQueryShape,
   productId: productId.optional(),
   categoryId: uuidSchema('A valid category id is required').optional(),
+  lang: langSchema,
 });
 
 export type ListBalancesQuery = z.infer<typeof listBalancesQuerySchema>;

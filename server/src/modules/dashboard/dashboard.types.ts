@@ -1,5 +1,6 @@
 import type { StockMovementType } from '@prisma/client';
 import type { Page } from '../../utils/pagination';
+import type { TranslatedNames } from '../products/products.types';
 
 export interface DashboardOverview {
   totalProducts: number;
@@ -12,9 +13,8 @@ export interface DashboardOverview {
   totalInventoryCostValue: string;
 }
 
-export interface StockLevelProduct {
+export interface StockLevelProduct extends TranslatedNames {
   id: string;
-  name: string;
   sku: string;
   quantity: number;
   minimumStock: number;
@@ -24,7 +24,7 @@ export type StockLevelProductList = Page<StockLevelProduct>;
 
 export interface RecentMovement {
   id: string;
-  product: { id: string; name: string; sku: string };
+  product: TranslatedNames & { id: string; sku: string };
   type: StockMovementType;
   quantity: number;
   reason: string;

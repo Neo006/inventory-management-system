@@ -329,6 +329,9 @@ describe('POST /users', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('DUPLICATE_RESOURCE');
+    expect(res.body.error.details).toEqual([
+      { field: 'email', message: 'This email is already taken.' },
+    ]);
     expect(db.users).toHaveLength(3);
   });
 
@@ -379,6 +382,9 @@ describe('PATCH /users/:id', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('DUPLICATE_RESOURCE');
+    expect(res.body.error.details).toEqual([
+      { field: 'email', message: 'This email is already taken.' },
+    ]);
   });
 
   it('changes nothing for an Admin who lost access while the request was running', async () => {

@@ -143,7 +143,13 @@ describe.skipIf(!databaseUrl)('stock history and balances against PostgreSQL', (
       });
       const expected = {
         id,
-        product: { id: productId, name: `Mouse ${tag}`, sku: `Mouse-${tag}` },
+        product: {
+          id: productId,
+          name: `Mouse ${tag}`,
+          nameHy: null,
+          nameRu: null,
+          sku: `Mouse-${tag}`,
+        },
         user: { id: userId, firstName: 'First', lastName: 'Performer' },
         type: 'IN',
         quantity: 1,
@@ -283,6 +289,8 @@ describe.skipIf(!databaseUrl)('stock history and balances against PostgreSQL', (
           {
             productId: apple,
             productName: `Apple ${tag}`,
+            productNameHy: null,
+            productNameRu: null,
             sku: `Apple-${tag}`,
             quantity: 25,
             minimumStock: 3,

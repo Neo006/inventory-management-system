@@ -1,12 +1,16 @@
 import { EntityStatus, Prisma } from '@prisma/client';
 import prisma from '../../lib/prisma';
 import { escapeLike } from '../../utils/database';
-import type { CategoryDetails } from './categories.types';
+import type { CategoryDetails, CategoryNames } from './categories.types';
 
 const CATEGORY_DETAILS = {
   id: true,
   name: true,
+  nameHy: true,
+  nameRu: true,
   description: true,
+  descriptionHy: true,
+  descriptionRu: true,
   status: true,
   _count: { select: { products: { where: { status: { not: 'DELETED' } } } } },
 } satisfies Prisma.CategorySelect;
@@ -22,6 +26,12 @@ export interface CategoryFilter {
   status?: EntityStatus | undefined;
 }
 
+/** Matches part of the name in any language, whichever one the client displays. */
+function nameContains(search: string): Prisma.CategoryWhereInput[] {
+  const filter = { contains: escapeLike(search), mode: 'insensitive' } as const;
+  return [{ name: filter }, { nameHy: filter }, { nameRu: filter }];
+}
+
 /** One page of matching categories, newest first, with the total number of matches. */
 export async function findCategoriesRepository(
   { search, status }: CategoryFilter,
@@ -30,7 +40,7 @@ export async function findCategoriesRepository(
 ): Promise<{ items: CategoryDetails[]; totalItems: number }> {
   const where: Prisma.CategoryWhereInput = {
     ...(status && { status }),
-    ...(search && { name: { contains: escapeLike(search), mode: 'insensitive' } }),
+    ...(search && { OR: nameContains(search) }),
   };
   const [rows, totalItems] = await prisma.$transaction([
     prisma.category.findMany({
@@ -63,6 +73,26 @@ export async function updateCategoryRepository(
   return toDetails(
     await prisma.category.update({ where: { id }, data, select: CATEGORY_DETAILS }),
   );
+}
+
+/**
+ * The first language in which another category already shows the name these would show,
+ * as the field to report. The expressions are those of the unique indexes.
+ */
+export async function findTakenCategoryNameRepository(
+  { name, nameHy, nameRu }: CategoryNames,
+  excludeId: string | null,
+): Promise<keyof CategoryNames | null> {
+  const others = Prisma.sql`SELECT 1 FROM categories
+    WHERE (${excludeId}::uuid IS NULL OR id <> ${excludeId}::uuid)`;
+  const [taken] = await prisma.$queryRaw<Record<'en' | 'hy' | 'ru', boolean>[]>`
+    SELECT
+      EXISTS (${others} AND lower(name) = lower(${name})) AS en,
+      EXISTS (${others} AND lower(COALESCE(name_hy, name)) = lower(${nameHy ?? name})) AS hy,
+      EXISTS (${others} AND lower(COALESCE(name_ru, name)) = lower(${nameRu ?? name})) AS ru`;
+  if (taken?.en) return 'name';
+  if (taken?.hy) return 'nameHy';
+  return taken?.ru ? 'nameRu' : null;
 }
 
 /** Category deletion, valid only inside the transaction that holds the lock. */

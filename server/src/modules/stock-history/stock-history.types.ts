@@ -1,10 +1,11 @@
 import type { StockMovementType } from '@prisma/client';
 import type { Page } from '../../utils/pagination';
+import type { TranslatedNames } from '../products/products.types';
 
 /** A movement as history returns it. */
 export interface StockMovementRecord {
   id: string;
-  product: { id: string; name: string; sku: string };
+  product: TranslatedNames & { id: string; sku: string };
   user: { id: string; firstName: string; lastName: string };
   type: StockMovementType;
   quantity: number;

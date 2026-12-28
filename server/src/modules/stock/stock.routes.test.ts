@@ -16,7 +16,7 @@ const db = vi.hoisted(() => ({
   original: null as { productId: string; type: 'IN' | 'OUT'; quantity: number } | null,
   corrected: false,
   writes: [] as object[],
-  queries: [] as { filter: object; skip: number; take: number }[],
+  queries: [] as { filter: object; lang: string; skip: number; take: number }[],
 }));
 
 vi.mock('../auth/auth.repository', () => ({
@@ -31,8 +31,8 @@ vi.mock('../auth/auth.repository', () => ({
 }));
 
 vi.mock('./stock.repository', () => ({
-  findBalancesRepository: async (filter: object, skip: number, take: number) => {
-    db.queries.push({ filter, skip, take });
+  findBalancesRepository: async (filter: object, lang: string, skip: number, take: number) => {
+    db.queries.push({ filter, lang, skip, take });
     return { items: [], totalItems: 0 };
   },
   withStockTransactionRepository: async (work: (s: StockWriter) => Promise<unknown>) =>
@@ -289,11 +289,21 @@ describe('GET /stock/balances', () => {
     await get(`?page=2&limit=5&productId=${PRODUCT}&categoryId=${SUPPLIER}&search=%20wm%20`);
 
     expect(db.queries).toEqual([
-      { filter: { productId: PRODUCT, categoryId: SUPPLIER, search: 'wm' }, skip: 5, take: 5 },
+      {
+        filter: { productId: PRODUCT, categoryId: SUPPLIER, search: 'wm' },
+        lang: 'en',
+        skip: 5,
+        take: 5,
+      },
     ]);
   });
 
-  it.each(['page=0', 'limit=101', 'productId=1', 'categoryId=x', 'status=ACTIVE', 'sortBy=name'])(
+  it('passes the language on for the order', async () => {
+    await get('?lang=ru');
+    expect(db.queries).toEqual([{ filter: {}, lang: 'ru', skip: 0, take: 20 }]);
+  });
+
+  it.each(['page=0', 'limit=101', 'productId=1', 'categoryId=x', 'status=ACTIVE', 'sortBy=name', 'lang=de'])(
     'rejects the query %s',
     async (query) => {
       expect((await get(`?${query}`)).status).toBe(400);

@@ -234,7 +234,15 @@ describe.skipIf(!databaseUrl)('dashboard against PostgreSQL', () => {
     expect(first.items.slice(1).map((item: { id: string }) => item.id)).toEqual(twins);
     expect(second.pagination).toEqual({ page: 2, limit: 3, totalItems: 4, totalPages: 2 });
     expect(second.items).toEqual([
-      { id: expect.any(String), name: 'Banana', sku: expect.any(String), quantity: 2, minimumStock: 10 },
+      {
+        id: expect.any(String),
+        name: 'Banana',
+        nameHy: null,
+        nameRu: null,
+        sku: expect.any(String),
+        quantity: 2,
+        minimumStock: 10,
+      },
     ]);
     expect((await get('low-stock?page=3&limit=3')).items).toEqual([]);
   });
@@ -247,7 +255,17 @@ describe.skipIf(!databaseUrl)('dashboard against PostgreSQL', () => {
     const second = await get('out-of-stock?limit=1&page=2');
 
     expect(second).toEqual({
-      items: [{ id, name: 'Banana', sku: expect.any(String), quantity: 0, minimumStock: 4 }],
+      items: [
+        {
+          id,
+          name: 'Banana',
+          nameHy: null,
+          nameRu: null,
+          sku: expect.any(String),
+          quantity: 0,
+          minimumStock: 4,
+        },
+      ],
       pagination: { page: 2, limit: 1, totalItems: 3, totalPages: 3 },
     });
   });
@@ -272,7 +290,7 @@ describe.skipIf(!databaseUrl)('dashboard against PostgreSQL', () => {
     expect(data.map((item: { id: string }) => item.id)).toEqual([correction, ...tied, b, a]);
     expect(data.at(-1)).toStrictEqual({
       id: a,
-      product: { id: active, name: 'Mouse', sku: expect.any(String) },
+      product: { id: active, name: 'Mouse', nameHy: null, nameRu: null, sku: expect.any(String) },
       type: 'IN',
       quantity: 1,
       reason: 'PURCHASE',

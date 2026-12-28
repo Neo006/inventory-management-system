@@ -1,8 +1,23 @@
 import { EntityStatus } from '@prisma/client';
 import { z } from 'zod';
-import { listQueryShape, optionalText, requiredText } from '../../utils/schemas';
+import {
+  listQueryShape,
+  optionalName,
+  optionalText,
+  requiredText,
+} from '../../utils/schemas';
 
 const name = requiredText(150);
+const translatedName = optionalName(150).optional();
+const description = optionalText().optional();
+
+const translations = {
+  nameHy: translatedName,
+  nameRu: translatedName,
+  description,
+  descriptionHy: description,
+  descriptionRu: description,
+};
 
 export const listCategoriesQuerySchema = z.strictObject({
   ...listQueryShape,
@@ -11,13 +26,13 @@ export const listCategoriesQuerySchema = z.strictObject({
 
 export const createCategorySchema = z.strictObject({
   name,
-  description: optionalText().optional(),
+  ...translations,
 });
 
 export const updateCategorySchema = z
   .strictObject({
     name: name.optional(),
-    description: optionalText().optional(),
+    ...translations,
     status: z.enum(EntityStatus).optional(),
   })
   .refine((value) => Object.keys(value).length > 0, 'At least one field is required');

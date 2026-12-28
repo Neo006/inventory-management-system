@@ -83,14 +83,19 @@ model User {
   @@index([status])
 }
 
-/// Name is also unique ignoring case: an index on lower(name), made in a migration.
+/// Names are also unique ignoring case in each displayed language: indexes on lower(name),
+/// lower(COALESCE(name_hy, name)) and lower(COALESCE(name_ru, name)), made in migrations.
 model Category {
-  id          String       @id @default(uuid()) @map("id") @db.Uuid
-  name        String       @unique @map("name") @db.VarChar(150)
-  description String?      @map("description") @db.Text
-  status      EntityStatus @default(ACTIVE) @map("status")
-  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id            String       @id @default(uuid()) @map("id") @db.Uuid
+  name          String       @unique @map("name") @db.VarChar(150)
+  nameHy        String?      @map("name_hy") @db.VarChar(150)
+  nameRu        String?      @map("name_ru") @db.VarChar(150)
+  description   String?      @map("description") @db.Text
+  descriptionHy String?      @map("description_hy") @db.Text
+  descriptionRu String?      @map("description_ru") @db.Text
+  status        EntityStatus @default(ACTIVE) @map("status")
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime     @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   // Relations
   products Product[] @relation("CategoryProducts")
@@ -122,8 +127,12 @@ model Supplier {
 model Product {
   id             String        @id @default(uuid()) @map("id") @db.Uuid
   name           String        @map("name") @db.VarChar(200)
+  nameHy         String?       @map("name_hy") @db.VarChar(200)
+  nameRu         String?       @map("name_ru") @db.VarChar(200)
   sku            String        @unique @map("sku") @db.VarChar(100)
   description    String?       @map("description") @db.Text
+  descriptionHy  String?       @map("description_hy") @db.Text
+  descriptionRu  String?       @map("description_ru") @db.Text
   categoryId     String        @map("category_id") @db.Uuid
   supplierId     String?       @map("supplier_id") @db.Uuid
   costPrice      Decimal       @db.Decimal(14, 2) @map("cost_price")

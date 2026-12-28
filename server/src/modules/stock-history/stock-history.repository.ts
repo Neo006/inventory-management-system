@@ -1,12 +1,12 @@
 import { Prisma, StockMovementType } from '@prisma/client';
 import prisma from '../../lib/prisma';
-import { escapeLike } from '../../utils/database';
+import { productSearchWhere } from '../../utils/database';
 import type { StockMovementDetails, StockMovementRecord } from './stock-history.types';
 
 // Named fields only: the performer's email, role and password hash must not be read.
 const MOVEMENT_RECORD = {
   id: true,
-  product: { select: { id: true, name: true, sku: true } },
+  product: { select: { id: true, name: true, nameHy: true, nameRu: true, sku: true } },
   user: { select: { id: true, firstName: true, lastName: true } },
   type: true,
   quantity: true,
@@ -38,16 +38,13 @@ export async function findStockMovementsRepository(
   skip: number,
   take: number,
 ): Promise<{ items: StockMovementRecord[]; totalItems: number }> {
-  const contains = search
-    ? { contains: escapeLike(search), mode: 'insensitive' as const }
-    : null;
   // Soft-deleted products are not excluded: their history remains.
   const where: Prisma.StockMovementWhereInput = {
     ...(productId && { productId }),
     ...(userId && { userId }),
     ...(type && { type }),
     ...(reason && { reason }),
-    ...(contains && { product: { OR: [{ name: contains }, { sku: contains }] } }),
+    ...(search && { product: productSearchWhere(search) }),
     ...((createdFrom || createdBefore) && {
       createdAt: {
         ...(createdFrom && { gte: createdFrom }),

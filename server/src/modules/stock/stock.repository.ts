@@ -1,6 +1,7 @@
 import { EntityStatus, Prisma, ProductStatus } from '@prisma/client';
 import prisma from '../../lib/prisma';
-import { escapeLike } from '../../utils/database';
+import { displayedProductName, productSearchSql } from '../../utils/database';
+import type { Lang } from '../../utils/schemas';
 import type { StockBalance, StockMovementSummary } from './stock.types';
 
 const MOVEMENT_SUMMARY = {
@@ -20,48 +21,36 @@ export interface BalanceFilter {
   search?: string | undefined;
 }
 
-/** One page of balances by product name, without soft-deleted products, and the match count. */
+/**
+ * One page of balances by displayed product name, without soft-deleted products, and the
+ * match count. Raw SQL, as Prisma cannot order by a translation with its fallback.
+ */
 export async function findBalancesRepository(
   { productId, categoryId, search }: BalanceFilter,
+  lang: Lang,
   skip: number,
   take: number,
 ): Promise<{ items: StockBalance[]; totalItems: number }> {
-  const contains = search
-    ? { contains: escapeLike(search), mode: 'insensitive' as const }
-    : null;
-  const where: Prisma.InventoryBalanceWhereInput = {
-    ...(productId && { productId }),
-    product: {
-      status: { not: 'DELETED' },
-      ...(categoryId && { categoryId }),
-      ...(contains && { OR: [{ name: contains }, { sku: contains }] }),
-    },
-  };
-  const [rows, totalItems] = await prisma.$transaction([
-    prisma.inventoryBalance.findMany({
-      where,
-      skip,
-      take,
-      // The id keeps pages stable between equal names.
-      orderBy: [{ product: { name: 'asc' } }, { productId: 'asc' }],
-      select: {
-        productId: true,
-        quantity: true,
-        updatedAt: true,
-        product: { select: { name: true, sku: true, minimumStock: true } },
-      },
-    }),
-    prisma.inventoryBalance.count({ where }),
+  const conditions = [
+    Prisma.sql`p.status <> 'DELETED'`,
+    ...(productId ? [Prisma.sql`p.id = ${productId}::uuid`] : []),
+    ...(categoryId ? [Prisma.sql`p.category_id = ${categoryId}::uuid`] : []),
+    ...(search ? [productSearchSql(search)] : []),
+  ];
+  const balances = Prisma.sql`
+    FROM inventory_balances b JOIN products p ON p.id = b.product_id
+    WHERE ${Prisma.join(conditions, ' AND ')}`;
+  const [items, counts] = await prisma.$transaction([
+    prisma.$queryRaw<StockBalance[]>`
+      SELECT b.product_id AS "productId", p.name AS "productName",
+        p.name_hy AS "productNameHy", p.name_ru AS "productNameRu", p.sku, b.quantity,
+        p.minimum_stock AS "minimumStock", b.updated_at AS "updatedAt"
+      ${balances}
+      ORDER BY ${displayedProductName[lang]}, p.id
+      LIMIT ${take} OFFSET ${skip}`,
+    prisma.$queryRaw<{ total: bigint }[]>`SELECT COUNT(*) AS total ${balances}`,
   ]);
-  const items = rows.map(({ productId, quantity, updatedAt, product }) => ({
-    productId,
-    productName: product.name,
-    sku: product.sku,
-    quantity,
-    minimumStock: product.minimumStock,
-    updatedAt,
-  }));
-  return { items, totalItems };
+  return { items, totalItems: Number(counts[0]!.total) };
 }
 
 /** Stock reads and writes, valid only inside the transaction that holds the locks. */

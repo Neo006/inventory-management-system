@@ -141,7 +141,9 @@ describe('product lists', () => {
     const res = await call('get');
 
     expect(res.body.data.pagination).toEqual({ page: 1, limit: 20, totalItems: 41, totalPages: 3 });
-    expect(db.queries).toEqual([[{}, { sortBy: 'createdAt', sortOrder: 'desc' }, 0, 20]]);
+    expect(db.queries).toEqual([
+      [{}, { sortBy: 'createdAt', sortOrder: 'desc', lang: 'en' }, 0, 20],
+    ]);
   });
 
   it('passes search, filters, sorting and paging on', async () => {
@@ -154,14 +156,22 @@ describe('product lists', () => {
     expect(db.queries).toEqual([
       [
         { search: 'wm', categoryId: CATEGORY, supplierId: SUPPLIER, status: 'INACTIVE' },
-        { sortBy: 'costPrice', sortOrder: 'asc' },
+        { sortBy: 'costPrice', sortOrder: 'asc', lang: 'en' },
         20,
         10,
       ],
     ]);
   });
 
+  it.each(['en', 'hy', 'ru'])('passes the language %s on for the name order', async (lang) => {
+    await call('get', `?sortBy=name&lang=${lang}`);
+    expect(db.queries).toEqual([[{}, { sortBy: 'name', sortOrder: 'desc', lang }, 0, 20]]);
+  });
+
   it.each([
+    'lang=de',
+    'lang=',
+    'lang=hy&lang=ru',
     'status=DELETED',
     'sortBy=quantity',
     'sortBy=deletedAt',
@@ -178,6 +188,44 @@ describe('product lists', () => {
 });
 
 describe('product input', () => {
+  it('trims translations and stores blank or null ones as none', async () => {
+    const res = await call('post', '', {
+      ...valid,
+      nameHy: '  Մկնիկ ',
+      nameRu: '   ',
+      descriptionHy: null,
+      descriptionRu: ' Описание ',
+    });
+
+    expect(res.status).toBe(201);
+    expect(db.writes).toEqual([
+      { ...valid, nameHy: 'Մկնիկ', nameRu: null, descriptionHy: null, descriptionRu: 'Описание' },
+    ]);
+  });
+
+  it('writes only the translations an update sends', async () => {
+    await call('patch', `/${ID}`, { nameHy: '  ' });
+    await call('patch', `/${ID}`, { nameRu: ' Мышь ', descriptionRu: null });
+    expect(db.writes).toEqual([{ nameHy: null }, { nameRu: 'Мышь', descriptionRu: null }]);
+  });
+
+  it.each([
+    { nameHy: 'a'.repeat(201) },
+    { nameRu: '\u200b' },
+    { nameRu: 5 },
+    { descriptionHy: 'a'.repeat(2001) },
+    { descriptionRu: 'a\u0000b' },
+  ])('rejects the translation %j', async (translation) => {
+    for (const res of [
+      await call('post', '', { ...valid, ...translation }),
+      await call('patch', `/${ID}`, translation),
+    ]) {
+      expect(res.status).toBe(400);
+      expect(res.body.error.details[0].field).toBe(Object.keys(translation)[0]);
+    }
+    expect(db.writes).toEqual([]);
+  });
+
   it('keeps prices as strings and leaves quantity to stock operations', async () => {
     await call('post', '', valid);
     expect(db.writes).toEqual([valid]);
@@ -312,5 +360,10 @@ describe('product references', () => {
     expect(res.status).toBe(status);
     expect(res.body.error.code).toBe(errorCode);
     expect(res.text).not.toContain('secret');
+    if (code === 'P2002') {
+      expect(res.body.error.details).toEqual([
+        { field: 'sku', message: 'This SKU is already taken.' },
+      ]);
+    }
   });
 });

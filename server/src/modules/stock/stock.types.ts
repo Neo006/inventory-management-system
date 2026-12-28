@@ -25,6 +25,8 @@ export interface StockCorrectionResult {
 export interface StockBalance {
   productId: string;
   productName: string;
+  productNameHy: string | null;
+  productNameRu: string | null;
   sku: string;
   quantity: number;
   minimumStock: number;

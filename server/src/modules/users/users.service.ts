@@ -19,7 +19,9 @@ function toDuplicateEmailError(error: unknown): unknown {
   const isDuplicate =
     error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
   return isDuplicate
-    ? new AppError(409, 'DUPLICATE_RESOURCE', 'A user with this email already exists.')
+    ? new AppError(409, 'DUPLICATE_RESOURCE', 'A user with this email already exists.', [
+        { field: 'email', message: 'This email is already taken.' },
+      ])
     : error;
 }
 

@@ -94,7 +94,11 @@ describe.skipIf(!databaseUrl)('categories and products against PostgreSQL', () =
       const expected = {
         id,
         name: `Tools ${tag}`,
+        nameHy: null,
+        nameRu: null,
         description: 'd',
+        descriptionHy: null,
+        descriptionRu: null,
         status: 'ACTIVE',
         productCount: 0,
       };
@@ -225,9 +229,13 @@ describe.skipIf(!databaseUrl)('categories and products against PostgreSQL', () =
       expect(created.body.data).toEqual({
         id,
         name: 'Product exact',
+        nameHy: null,
+        nameRu: null,
         sku: `exact-${tag}`,
         description: null,
-        category: { id: categoryId, name: `Category ${tag}` },
+        descriptionHy: null,
+        descriptionRu: null,
+        category: { id: categoryId, name: `Category ${tag}`, nameHy: null, nameRu: null },
         supplier: { id: supplierId, name: `Supplier ${tag}` },
         costPrice: '999999999999.99',
         sellingPrice: '0.10',

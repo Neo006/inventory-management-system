@@ -15,6 +15,8 @@ const db = vi.hoisted(() => ({
   writes: [] as object[],
   failWith: undefined as string | undefined,
   productCount: 0,
+  taken: null as 'name' | 'nameHy' | 'nameRu' | null,
+  lookups: [] as { names: object; excludeId: string | null }[],
 }));
 
 vi.mock('../auth/auth.repository', () => ({
@@ -40,6 +42,10 @@ vi.mock('./categories.repository', () => {
     findCategoriesRepository: async (filter: object, skip: number, take: number) => {
       db.queries.push({ filter, skip, take });
       return { items: db.categories.slice(skip, skip + take), totalItems: db.categories.length };
+    },
+    findTakenCategoryNameRepository: async (names: object, excludeId: string | null) => {
+      db.lookups.push({ names, excludeId });
+      return db.taken;
     },
     findCategoryByIdRepository: async (id: string) =>
       db.categories.find((c) => c.id === id) ?? null,
@@ -70,7 +76,11 @@ const OTHER_ID = 'bbbbbbbb-1111-4111-8111-111111111111';
 const category: CategoryDetails = {
   id: ID,
   name: 'Electronics',
+  nameHy: null,
+  nameRu: null,
   description: null,
+  descriptionHy: null,
+  descriptionRu: null,
   status: 'ACTIVE',
   productCount: 0,
 };
@@ -93,6 +103,8 @@ beforeEach(() => {
   db.writes = [];
   db.failWith = undefined;
   db.productCount = 0;
+  db.taken = null;
+  db.lookups = [];
 });
 
 const endpoints: [Method, string, object | undefined, number, UserRole[]][] = [
@@ -152,7 +164,44 @@ describe('category requests', () => {
     expect(db.writes).toEqual([{ name: 'Tools', description: null }]);
   });
 
+  it('trims translations and stores blank or null ones as none', async () => {
+    await call('post', '', {
+      name: 'Tools',
+      nameHy: '  Գործիքներ ',
+      nameRu: '   ',
+      description: null,
+      descriptionHy: ' Նկարագրություն ',
+      descriptionRu: '',
+    });
+    expect(db.writes).toEqual([
+      {
+        name: 'Tools',
+        nameHy: 'Գործիքներ',
+        nameRu: null,
+        description: null,
+        descriptionHy: 'Նկարագրություն',
+        descriptionRu: null,
+      },
+    ]);
+  });
+
+  it('writes only the fields an update sends', async () => {
+    await call('patch', `/${ID}`, { nameRu: ' Инструменты ' });
+    await call('patch', `/${ID}`, { nameHy: '  ', descriptionRu: null });
+    expect(db.writes).toEqual([
+      { nameRu: 'Инструменты' },
+      { nameHy: null, descriptionRu: null },
+    ]);
+  });
+
   it.each([
+    { name: 'Tools', nameHy: 'a'.repeat(151) },
+    { name: 'Tools', nameRu: '\u200b' },
+    { name: 'Tools', nameRu: 5 },
+    { name: 'Tools', nameHy: 'a\u0000b' },
+    { name: 'Tools', descriptionHy: 5 },
+    { name: 'Tools', nameEn: 'Tools' },
+    { nameHy: 'Գործիքներ' },
     {},
     { name: '' },
     { name: '   ' },
@@ -173,7 +222,7 @@ describe('category requests', () => {
     expect((await call('post', '', { name: 'a'.repeat(150) })).status).toBe(201);
   });
 
-  it.each([{}, { name: null }, { status: 'DELETED' }, { productCount: 1 }])(
+  it.each([{}, { name: null }, { name: ' ' }, { status: 'DELETED' }, { productCount: 1 }])(
     'rejects updating with %j',
     async (body) => {
       expect((await call('patch', `/${ID}`, body)).status).toBe(400);
@@ -213,5 +262,30 @@ describe('category requests', () => {
     expect(res.status).toBe(status);
     expect(res.body.error.code).toBe(errorCode);
     expect(res.text).not.toContain('secret');
+  });
+
+  it.each(['name', 'nameHy', 'nameRu'] as const)(
+    'names %s as the conflicting field',
+    async (field) => {
+      db.failWith = 'P2002';
+      db.taken = field;
+      const res = await call('post', '', { name: 'Tools' });
+      expect(res.body.error.details).toEqual([{ field, message: 'This name is already taken.' }]);
+      expect(db.lookups).toEqual([
+        { names: { name: 'Tools', nameHy: null, nameRu: null }, excludeId: null },
+      ]);
+    },
+  );
+
+  it('looks up the names the category would have had after the update', async () => {
+    db.categories = [{ ...category, nameHy: 'Հին', nameRu: 'Старое' }];
+    db.failWith = 'P2002';
+    const res = await call('patch', `/${ID}`, { nameHy: null });
+    expect(res.status).toBe(409);
+    expect(db.lookups).toMatchObject([
+      { names: { name: 'Electronics', nameHy: null, nameRu: 'Старое' }, excludeId: ID },
+    ]);
+    // The other category may have gone meanwhile.
+    expect(res.body.error.details[0].field).toBe('name');
   });
 });

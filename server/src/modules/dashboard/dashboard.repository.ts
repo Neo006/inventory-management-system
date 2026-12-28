@@ -1,5 +1,7 @@
 import { Prisma } from '@prisma/client';
 import prisma from '../../lib/prisma';
+import { displayedProductName } from '../../utils/database';
+import type { Lang } from '../../utils/schemas';
 import type {
   DashboardOverview,
   RecentMovement,
@@ -49,42 +51,43 @@ export async function getOverviewRepository(): Promise<DashboardOverview> {
   };
 }
 
-export async function findLowStockProductsRepository(
+/** One page of active products meeting a condition on their stock, with the match count. */
+async function findStockLevelProducts(
+  condition: Prisma.Sql,
+  order: Prisma.Sql,
   skip: number,
   take: number,
 ): Promise<{ items: StockLevelProduct[]; totalItems: number }> {
   const [items, counts] = await prisma.$transaction([
     prisma.$queryRaw<StockLevelProduct[]>`
-      SELECT p.id, p.name, p.sku, b.quantity, p.minimum_stock AS "minimumStock"
-      ${PRODUCT_BALANCES} AND ${LOW_STOCK}
-      ORDER BY b.quantity, p.name, p.id
+      SELECT p.id, p.name, p.name_hy AS "nameHy", p.name_ru AS "nameRu", p.sku, b.quantity,
+        p.minimum_stock AS "minimumStock"
+      ${PRODUCT_BALANCES} AND ${condition}
+      ORDER BY ${order}
       LIMIT ${take} OFFSET ${skip}`,
     prisma.$queryRaw<{ total: bigint }[]>`
-      SELECT COUNT(*) AS total ${PRODUCT_BALANCES} AND ${LOW_STOCK}`,
+      SELECT COUNT(*) AS total ${PRODUCT_BALANCES} AND ${condition}`,
   ]);
   return { items, totalItems: Number(counts[0]!.total) };
 }
 
-export async function findOutOfStockProductsRepository(
+export function findLowStockProductsRepository(
+  lang: Lang,
   skip: number,
   take: number,
 ): Promise<{ items: StockLevelProduct[]; totalItems: number }> {
-  const where: Prisma.ProductWhereInput = {
-    status: 'ACTIVE',
-    inventoryBalance: { is: { quantity: 0 } },
-  };
-  const [rows, totalItems] = await prisma.$transaction([
-    prisma.product.findMany({
-      where,
-      skip,
-      take,
-      // The id keeps pages stable between equal names.
-      orderBy: [{ name: 'asc' }, { id: 'asc' }],
-      select: { id: true, name: true, sku: true, minimumStock: true },
-    }),
-    prisma.product.count({ where }),
-  ]);
-  return { items: rows.map((row) => ({ ...row, quantity: 0 })), totalItems };
+  const order = Prisma.sql`b.quantity, ${displayedProductName[lang]}, p.id`;
+  return findStockLevelProducts(LOW_STOCK, order, skip, take);
+}
+
+export function findOutOfStockProductsRepository(
+  lang: Lang,
+  skip: number,
+  take: number,
+): Promise<{ items: StockLevelProduct[]; totalItems: number }> {
+  // The id keeps pages stable between equal names.
+  const order = Prisma.sql`${displayedProductName[lang]}, p.id`;
+  return findStockLevelProducts(Prisma.sql`b.quantity = 0`, order, skip, take);
 }
 
 export function findRecentMovementsRepository(take: number): Promise<RecentMovement[]> {
@@ -94,7 +97,7 @@ export function findRecentMovementsRepository(take: number): Promise<RecentMovem
     // Named fields only: the performer's email, role and password hash must not be read.
     select: {
       id: true,
-      product: { select: { id: true, name: true, sku: true } },
+      product: { select: { id: true, name: true, nameHy: true, nameRu: true, sku: true } },
       type: true,
       quantity: true,
       reason: true,

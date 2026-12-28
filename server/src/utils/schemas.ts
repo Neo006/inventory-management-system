@@ -21,6 +21,20 @@ export const requiredText = (max: number) =>
     .refine(isStorableText, 'Contains an invalid character')
     .refine(hasVisibleCharacter, 'Must contain a visible character');
 
+/** An optional name, such as a translation; null and blank both mean none. */
+export const optionalName = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .refine(isStorableText, 'Contains an invalid character')
+    .refine(
+      (value) => value === '' || hasVisibleCharacter(value),
+      'Must contain a visible character',
+    )
+    .transform((value) => (value === '' ? null : value))
+    .nullable();
+
 /**
  * Optional free text; null and blank both mean none. The limit, if any, applies to the
  * trimmed value and counts characters: length would count an emoji twice.
@@ -43,6 +57,10 @@ const positiveInteger = (max: number) =>
     .regex(/^\d+$/, 'Must be a positive integer')
     .transform(Number)
     .pipe(z.number().min(1).max(max));
+
+/** The language whose displayed names decide the order of a list. */
+export const langSchema = z.enum(['en', 'hy', 'ru']).default('en');
+export type Lang = z.infer<typeof langSchema>;
 
 /** Query fields shared by every list endpoint. */
 export const listQueryShape = {

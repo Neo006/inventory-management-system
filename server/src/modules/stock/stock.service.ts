@@ -112,8 +112,13 @@ async function applyMovement(
 }
 
 export async function getBalancesService(query: ListBalancesQuery): Promise<StockBalanceList> {
-  const { page, limit, ...filter } = query;
-  const { items, totalItems } = await findBalancesRepository(filter, (page - 1) * limit, limit);
+  const { page, limit, lang, ...filter } = query;
+  const { items, totalItems } = await findBalancesRepository(
+    filter,
+    lang,
+    (page - 1) * limit,
+    limit,
+  );
   return toPage(items, totalItems, page, limit);
 }
 

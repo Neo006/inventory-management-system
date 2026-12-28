@@ -6,13 +6,21 @@ export interface NamedReference {
   name: string;
 }
 
-/** A product as the API returns it. Prices are decimal strings. */
-export interface ProductDetails {
-  id: string;
+/** The names of a product or category, from which the name shown in each language follows. */
+export interface TranslatedNames {
   name: string;
+  nameHy: string | null;
+  nameRu: string | null;
+}
+
+/** A product as the API returns it. Prices are decimal strings. */
+export interface ProductDetails extends TranslatedNames {
+  id: string;
   sku: string;
   description: string | null;
-  category: NamedReference;
+  descriptionHy: string | null;
+  descriptionRu: string | null;
+  category: TranslatedNames & { id: string };
   supplier: NamedReference | null;
   costPrice: string;
   sellingPrice: string;

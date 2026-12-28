@@ -1,11 +1,12 @@
 import { z } from 'zod';
-import { listQueryShape } from '../../utils/schemas';
+import { langSchema, listQueryShape } from '../../utils/schemas';
 
 export const emptyQuerySchema = z.strictObject({});
 
 export const productListQuerySchema = z.strictObject({
   page: listQueryShape.page,
   limit: listQueryShape.limit,
+  lang: langSchema,
 });
 
 export const recentMovementsQuerySchema = z.strictObject({

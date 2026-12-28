@@ -106,10 +106,12 @@ describe.each(PATHS)('GET /dashboard/%s', (path) => {
 
 describe('dashboard queries', () => {
   it.each([
-    ['low-stock', ['low', 0, 20]],
-    ['low-stock?page=3&limit=5', ['low', 10, 5]],
-    ['out-of-stock?limit=100', ['out', 0, 100]],
-    ['out-of-stock?page=1000000', ['out', 19999980, 20]],
+    ['low-stock', ['low', 'en', 0, 20]],
+    ['low-stock?page=3&limit=5', ['low', 'en', 10, 5]],
+    ['out-of-stock?limit=100', ['out', 'en', 0, 100]],
+    ['out-of-stock?page=1000000', ['out', 'en', 19999980, 20]],
+    ['low-stock?lang=hy', ['low', 'hy', 0, 20]],
+    ['out-of-stock?lang=ru', ['out', 'ru', 0, 20]],
     ['recent-movements', ['recent', 10]],
     ['recent-movements?limit=100', ['recent', 100]],
     [
@@ -166,6 +168,9 @@ describe('dashboard queries', () => {
     'low-stock?limit=1.5',
     'low-stock?page=1&page=2',
     'low-stock?search=a',
+    'low-stock?lang=de',
+    'out-of-stock?lang=',
+    'recent-movements?lang=hy',
     'out-of-stock?page=-1',
     'out-of-stock?limit=',
     'out-of-stock?limit=1&limit=2',

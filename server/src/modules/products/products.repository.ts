@@ -1,14 +1,19 @@
 import { EntityStatus, Prisma, ProductStatus } from '@prisma/client';
 import prisma from '../../lib/prisma';
-import { escapeLike } from '../../utils/database';
+import { displayedProductName, productSearchSql, productSearchWhere } from '../../utils/database';
+import type { Lang } from '../../utils/schemas';
 import type { DeletedProduct, ProductDetails } from './products.types';
 
 const PRODUCT_DETAILS = {
   id: true,
   name: true,
+  nameHy: true,
+  nameRu: true,
   sku: true,
   description: true,
-  category: { select: { id: true, name: true } },
+  descriptionHy: true,
+  descriptionRu: true,
+  category: { select: { id: true, name: true, nameHy: true, nameRu: true } },
   supplier: { select: { id: true, name: true } },
   costPrice: true,
   sellingPrice: true,
@@ -42,23 +47,72 @@ export interface ProductFilter {
 export interface ProductSort {
   sortBy: 'name' | 'sku' | 'costPrice' | 'sellingPrice' | 'createdAt';
   sortOrder: 'asc' | 'desc';
+  /** Matters for the name order only. */
+  lang: Lang;
+}
+
+type ProductPage = Promise<{ items: ProductDetails[]; totalItems: number }>;
+
+/**
+ * The page ordered by a translated name, which Prisma cannot express. The page and the
+ * total share one SQL condition, matching the Prisma one of the other orders.
+ */
+function findByTranslatedName(
+  { search, categoryId, supplierId, status }: ProductFilter,
+  { sortOrder, lang }: ProductSort,
+  skip: number,
+  take: number,
+): ProductPage {
+  const where = Prisma.join(
+    [
+      status ? Prisma.sql`p.status = ${status}::"ProductStatus"` : Prisma.sql`p.status <> 'DELETED'`,
+      ...(categoryId ? [Prisma.sql`p.category_id = ${categoryId}::uuid`] : []),
+      ...(supplierId ? [Prisma.sql`p.supplier_id = ${supplierId}::uuid`] : []),
+      ...(search ? [productSearchSql(search)] : []),
+    ],
+    ' AND ',
+  );
+  const direction = sortOrder === 'asc' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+
+  return prisma.$transaction(
+    async (tx) => {
+      const ordered = await tx.$queryRaw<{ id: string }[]>`
+        SELECT p.id FROM products p WHERE ${where}
+        ORDER BY ${displayedProductName[lang]} ${direction}, p.id
+        LIMIT ${take} OFFSET ${skip}`;
+      const [count] = await tx.$queryRaw<{ total: bigint }[]>`
+        SELECT COUNT(*) AS total FROM products p WHERE ${where}`;
+      const rows = await tx.product.findMany({
+        where: { id: { in: ordered.map((row) => row.id) } },
+        select: PRODUCT_DETAILS,
+      });
+      const byId = new Map(rows.map((row) => [row.id, row]));
+      return {
+        items: ordered.map((row) => toDetails(byId.get(row.id)!)),
+        totalItems: Number(count!.total),
+      };
+    },
+    // All three reads then see the same rows.
+    { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },
+  );
 }
 
 /** One page of matching products, without soft-deleted ones, and the number of matches. */
 export async function findProductsRepository(
-  { search, categoryId, supplierId, status }: ProductFilter,
-  { sortBy, sortOrder }: ProductSort,
+  filter: ProductFilter,
+  sort: ProductSort,
   skip: number,
   take: number,
-): Promise<{ items: ProductDetails[]; totalItems: number }> {
-  const contains = search
-    ? { contains: escapeLike(search), mode: 'insensitive' as const }
-    : null;
+): ProductPage {
+  const { sortBy, sortOrder, lang } = sort;
+  if (sortBy === 'name' && lang !== 'en') return findByTranslatedName(filter, sort, skip, take);
+
+  const { search, categoryId, supplierId, status } = filter;
   const where: Prisma.ProductWhereInput = {
     status: status ?? { not: 'DELETED' },
     ...(categoryId && { categoryId }),
     ...(supplierId && { supplierId }),
-    ...(contains && { OR: [{ name: contains }, { sku: contains }] }),
+    ...(search && productSearchWhere(search)),
   };
   const [rows, totalItems] = await prisma.$transaction([
     prisma.product.findMany({

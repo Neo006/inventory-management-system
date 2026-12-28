@@ -174,6 +174,9 @@ describe.skipIf(!databaseUrl)('user management against PostgreSQL', () => {
 
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe('DUPLICATE_RESOURCE');
+    expect(res.body.error.details).toEqual([
+      { field: 'email', message: 'This email is already taken.' },
+    ]);
   });
 
   it('searches without regard to case and paginates', async () => {
