@@ -170,6 +170,9 @@ describe('dashboard queries', () => {
     'low-stock?search=a',
     'low-stock?lang=de',
     'out-of-stock?lang=',
+    // The lists have one fixed order each: there is no direction to choose.
+    'low-stock?sortOrder=desc',
+    'out-of-stock?sortOrder=desc',
     'recent-movements?lang=hy',
     'out-of-stock?page=-1',
     'out-of-stock?limit=',
