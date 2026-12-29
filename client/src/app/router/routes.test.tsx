@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Role } from '../../features/auth/types';
+import { LANGUAGE_STORAGE_KEY } from '../../lib/i18n';
 import { createFakeServer, makeUser, type FakeServer } from '../../test/fakeAuthServer';
 import { renderAt } from '../../test/renderApp';
 
@@ -15,6 +16,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 function renderAs(role: Role, path: string) {
@@ -144,6 +146,46 @@ describe('signed out', () => {
 
     expect(await heading('Page not found')).toBeInTheDocument();
   });
+});
+
+describe('status pages', () => {
+  it.each([
+    [
+      'en',
+      'Access denied',
+      'You do not have permission to access this page.',
+      'Page not found',
+      'The page you requested does not exist.',
+    ],
+    [
+      'hy',
+      'Մուտքն արգելված է',
+      'Դուք այս էջը բացելու թույլտվություն չունեք։',
+      'Էջը չի գտնվել',
+      'Ձեր հարցրած էջը գոյություն չունի։',
+    ],
+    [
+      'ru',
+      'Доступ запрещён',
+      'У вас нет прав на доступ к этой странице.',
+      'Страница не найдена',
+      'Запрошенная страница не существует.',
+    ],
+  ])(
+    'explain themselves in %s',
+    async (language, forbidden, forbiddenText, notFound, notFoundText) => {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      const { router } = renderAs('EMPLOYEE', '/users');
+
+      expect(await heading(forbidden)).toBeInTheDocument();
+      expect(screen.getByText(forbiddenText)).toBeVisible();
+
+      await act(() => router.navigate('/unknown'));
+
+      expect(await heading(notFound)).toBeInTheDocument();
+      expect(screen.getByText(notFoundText)).toBeVisible();
+    },
+  );
 });
 
 describe('while restoring', () => {

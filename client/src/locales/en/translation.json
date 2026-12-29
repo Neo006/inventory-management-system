@@ -19,6 +19,10 @@
   "placeholder": {
     "description": "This page is not implemented yet."
   },
+  "status": {
+    "forbidden": "You do not have permission to access this page.",
+    "notFound": "The page you requested does not exist."
+  },
   "login": {
     "email": "Email",
     "password": "Password",

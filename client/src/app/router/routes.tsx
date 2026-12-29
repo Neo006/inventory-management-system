@@ -8,6 +8,7 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { MainLayout } from '../layouts/MainLayout';
 import { RequireAnonymous, RequireAuth, RequireRole } from './guards';
 import { PlaceholderPage } from './PlaceholderPage';
+import { StatusPage } from './StatusPage';
 
 // Access rules: architecture.md 5.4.
 export const routes: RouteObject[] = [
@@ -39,7 +40,7 @@ export const routes: RouteObject[] = [
             element: <RequireRole roles={['ADMIN']} />,
             children: [{ path: '/users', element: <PlaceholderPage page="users" /> }],
           },
-          { path: '/forbidden', element: <PlaceholderPage page="forbidden" /> },
+          { path: '/forbidden', element: <StatusPage page="forbidden" /> },
         ],
       },
     ],
@@ -48,7 +49,7 @@ export const routes: RouteObject[] = [
     path: '*',
     element: (
       <main>
-        <PlaceholderPage page="notFound" />
+        <StatusPage page="notFound" />
       </main>
     ),
   },
