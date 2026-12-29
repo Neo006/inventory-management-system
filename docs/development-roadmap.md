@@ -401,6 +401,18 @@ The exact file organization may be adjusted when justified by implementation nee
 
 **Goal:** Build the frontend architecture and reusable UI foundation.
 
+**Status:** Complete (2026-12-29). Client tests (349 in 17 files), type check and production build pass.
+
+### Manual Verification
+
+Two-tab session refresh (`architecture.md`, 13.3), checked in the browser with three signed-in tabs and the `ims-auth-session` Web Lock held in the third:
+
+- The two reloaded tabs waited for the lock together (`held: 1`, `pending: 2`).
+- After the release, both completed `POST /auth/refresh` and `GET /auth/me` with 200. The second refresh sent the cookie set by the first.
+- After the 45-second lock timeout, both showed the retry message and recovered with "Try again".
+
+The IndexedDB fallback was not part of this manual check.
+
 ### Tasks
 
 The details are defined in `architecture.md`, section 5.
