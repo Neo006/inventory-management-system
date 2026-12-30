@@ -44,6 +44,7 @@
     "expired": "Your session has ended. Sign in again.",
     "accountInactive": "This account is inactive.",
     "notRevoked": "You are signed out on this device, but the session on the server was not revoked.",
+    "passwordChanged": "Your password was changed. Sign in with the new password.",
     "cannotRefresh": "This browser cannot keep you signed in. The session ends when it expires or the page is reloaded."
   },
   "errors": {
@@ -349,6 +350,90 @@
       "tooLarge": "The address and description are too long.",
       "notFound": "This supplier no longer exists.",
       "inUse": "Products or stock movements still refer to this supplier, possibly deleted products, so it cannot be deleted. You can deactivate it instead."
+    }
+  },
+  "users": {
+    "new": "New user",
+    "tableCaption": "User list",
+    "search": "Search by name or email",
+    "roleFilter": "Role",
+    "statusFilter": "Status",
+    "allRoles": "All roles",
+    "allStatuses": "All statuses",
+    "empty": "There are no users yet.",
+    "noMatches": "No users match.",
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "status": "Status",
+      "createdAt": "Created",
+      "actions": "Actions"
+    },
+    "actions": {
+      "edit": "Edit",
+      "role": "Change role",
+      "password": "Reset password",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "editNamed": "Edit {{name}}",
+      "roleNamed": "Change the role of {{name}}",
+      "passwordNamed": "Reset the password of {{name}}",
+      "activateNamed": "Activate {{name}}",
+      "deactivateNamed": "Deactivate {{name}}"
+    },
+    "form": {
+      "createTitle": "New user",
+      "editTitle": "Edit user",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "email": "Email",
+      "role": "Role",
+      "password": "Password",
+      "passwordHint": "At least 12 characters.",
+      "confirmPassword": "Confirm password",
+      "create": "Create",
+      "save": "Save"
+    },
+    "roleDialog": {
+      "title": "Change role",
+      "message": "Choose the role of {{name}}. It applies to their next request."
+    },
+    "passwordDialog": {
+      "title": "Reset password",
+      "message": "Set a new password for {{name}}. Their sessions end, and they sign in with the new password.",
+      "ownMessage": "Set a new password for your account. You will be signed out and sign in with the new password."
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate user",
+      "deactivateMessage": "{{name}} is signed out and cannot sign in until the account is activated again."
+    },
+    "toast": {
+      "created": "User created.",
+      "updated": "User updated.",
+      "roleChanged": "Role changed.",
+      "activated": "User activated.",
+      "deactivated": "User deactivated.",
+      "passwordReset": "Password reset.",
+      "passwordResetStillSignedIn": "Your password was changed, but signing out failed. Sign out and sign in with the new password."
+    },
+    "errors": {
+      "firstNameRequired": "Enter a first name.",
+      "lastNameRequired": "Enter a last name.",
+      "nameTooLong": "Use at most 100 characters.",
+      "email": "Enter a valid email address.",
+      "emailTooLong": "Use at most 255 characters.",
+      "emailTaken": "Another user already has this email.",
+      "passwordTooShort": "Use at least 12 characters.",
+      "passwordTooLong": "The password is too long. It can take at most 72 bytes; non-Latin letters take more than one.",
+      "passwordInvisible": "The password cannot consist only of spaces or invisible characters.",
+      "passwordMismatch": "The passwords do not match.",
+      "notFound": "This user no longer exists.",
+      "notAllowed": "This change is not allowed. You cannot change your own role or status, and at least one active Admin must remain."
     }
   },
   "movements": {

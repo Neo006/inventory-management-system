@@ -20,7 +20,7 @@ export const CHANNEL_NAME = 'ims-auth';
 
 /** Why the user is signed out. */
 export type SignOutReason =
-  'none' | 'logout' | 'expired' | 'accountInactive' | 'notRevoked';
+  'none' | 'logout' | 'expired' | 'accountInactive' | 'notRevoked' | 'passwordChanged';
 
 export type SessionState =
   | { status: 'restoring' }
@@ -65,8 +65,13 @@ export interface SessionManager {
   restore(): Promise<void>;
   login(credentials: Credentials): Promise<void>;
   /** Rejects if the logout failed and the user is still signed in. */
-  logout(): Promise<void>;
+  logout(reason?: LogoutReason): Promise<void>;
+  /** Fetches the signed-in user again, after their details were changed. */
+  reloadUser(): Promise<void>;
 }
+
+/** `passwordChanged` for a user who has just set their own password. */
+export type LogoutReason = Extract<SignOutReason, 'logout' | 'passwordChanged'>;
 
 type TabMessage = { type: 'login' | 'logout'; userId: string };
 
@@ -312,6 +317,12 @@ export function createSessionManager({
     return reloading;
   }
 
+  /** A reload already on its way may answer with what was true before the change. */
+  async function reloadChangedUser(): Promise<void> {
+    await reloading;
+    await reloadUser();
+  }
+
   async function restore(): Promise<void> {
     setState({ status: 'restoring' });
     const startEpoch = epoch;
@@ -348,7 +359,7 @@ export function createSessionManager({
     }
   }
 
-  async function performLogout(): Promise<void> {
+  async function performLogout(reason: LogoutReason): Promise<void> {
     const startEpoch = epoch;
 
     const attempt = async (hold: LockHold, locked: boolean): Promise<void> => {
@@ -405,7 +416,7 @@ export function createSessionManager({
         throw error;
       }
       if (startEpoch === epoch) {
-        signOut('logout', true);
+        signOut(reason, true);
       }
     };
 
@@ -420,12 +431,12 @@ export function createSessionManager({
     }
   }
 
-  function logout(): Promise<void> {
+  function logout(reason: LogoutReason = 'logout'): Promise<void> {
     // Without a user there is nothing to end, and a refresh could sign one in.
     if (!currentUser()) {
       return Promise.resolve();
     }
-    loggingOut ??= performLogout().finally(() => {
+    loggingOut ??= performLogout(reason).finally(() => {
       loggingOut = null;
     });
     return loggingOut;
@@ -487,5 +498,6 @@ export function createSessionManager({
     restore,
     login,
     logout,
+    reloadUser: reloadChangedUser,
   };
 }

@@ -259,6 +259,22 @@ describe('401 handling', () => {
     expect(server.count('/users')).toBe(1);
   });
 
+  it('asks anew after a change, although a reload is already on its way', async () => {
+    const tab = await signedInTab();
+    const release = server.holdNext('/auth/me');
+    window.dispatchEvent(new Event('focus'));
+    await vi.waitFor(() => expect(server.count('/auth/me')).toBe(2));
+    // Changed after the server answered that request.
+    server.update('anna', { firstName: 'Anahit' });
+
+    const reloaded = tab.reloadUser();
+    release();
+    await reloaded;
+
+    expect(tab.getSnapshot()).toMatchObject({ user: { firstName: 'Anahit' } });
+    expect(server.count('/auth/me')).toBe(3);
+  });
+
   it('fetches the user again on return to the window', async () => {
     const tab = await signedInTab();
     server.update('anna', { role: 'ADMIN' });

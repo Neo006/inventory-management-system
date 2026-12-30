@@ -5,6 +5,7 @@ import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
 import { ProductDetailsPage } from '../../features/products/pages/ProductDetailsPage';
 import { ProductsPage } from '../../features/products/pages/ProductsPage';
 import { SuppliersPage } from '../../features/suppliers/pages/SuppliersPage';
+import { UsersPage } from '../../features/users/pages/UsersPage';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { MainLayout } from '../layouts/MainLayout';
 import { RequireAnonymous, RequireAuth, RequireRole } from './guards';
@@ -39,7 +40,7 @@ export const routes: RouteObject[] = [
           { path: '/stock/out', element: <PlaceholderPage page="stockOut" /> },
           {
             element: <RequireRole roles={['ADMIN']} />,
-            children: [{ path: '/users', element: <PlaceholderPage page="users" /> }],
+            children: [{ path: '/users', element: <UsersPage /> }],
           },
           { path: '/forbidden', element: <StatusPage page="forbidden" /> },
         ],

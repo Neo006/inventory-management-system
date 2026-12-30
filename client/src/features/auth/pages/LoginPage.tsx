@@ -8,6 +8,7 @@ const REASONS = {
   expired: 'session.expired',
   accountInactive: 'session.accountInactive',
   notRevoked: 'session.notRevoked',
+  passwordChanged: 'session.passwordChanged',
 } as const;
 
 export function LoginPage(): ReactElement {

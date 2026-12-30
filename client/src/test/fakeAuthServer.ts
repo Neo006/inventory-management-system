@@ -171,7 +171,7 @@ export function createFakeServer(users: SessionUser[] = [makeUser('anna')]) {
             return reply({ message: 'Logged out successfully.' });
           }
           // The list pages read their lists when a test opens them.
-          if (['/categories', '/products', '/suppliers'].includes(path)) {
+          if (['/categories', '/products', '/suppliers', '/users'].includes(path)) {
             const pagination = { page: 1, limit: 20, totalItems: 0, totalPages: 0 };
             return reply({ items: [], pagination });
           }

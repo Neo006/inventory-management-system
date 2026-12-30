@@ -42,7 +42,9 @@ export function RequireAuth(): ReactElement {
   if (session.status === 'anonymous') {
     // After a logout, the next user starts at the dashboard.
     const state =
-      session.reason === 'logout' || session.reason === 'notRevoked'
+      session.reason === 'logout' ||
+      session.reason === 'notRevoked' ||
+      session.reason === 'passwordChanged'
         ? null
         : { from: `${location.pathname}${location.search}${location.hash}` };
     return <Navigate to="/login" replace state={state} />;

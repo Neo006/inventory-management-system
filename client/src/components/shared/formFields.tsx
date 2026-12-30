@@ -67,13 +67,14 @@ export function SelectField<Values extends FieldValues, Output>({
   name,
   label,
   hint,
+  required,
   ...props
 }: FormFieldProps<Values, Output> & NativeProps<'select'>): ReactElement {
   const { field, fieldState } = useController({ control, name });
   const error = useFieldError(fieldState.error?.message);
 
   return (
-    <Field label={label} hint={hint} error={error}>
+    <Field label={label} required={required} hint={hint} error={error}>
       {(ids) => <Select {...props} {...field} {...ids} value={field.value ?? ''} />}
     </Field>
   );
