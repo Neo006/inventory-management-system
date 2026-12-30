@@ -201,7 +201,7 @@ describe('create', () => {
   it('sends the filled fields, with prices as text', async () => {
     const { user, server } = open({ role: 'MANAGER' });
     await fill(user);
-    await pick(user, 'Supplier (optional)', 'Acme');
+    await pick(user, 'Supplier', 'Acme');
     await user.type(field('Name (Hy)'), ' Ստեղնաշար ');
     await user.click(button('Create'));
 
@@ -307,7 +307,7 @@ describe('edit and status', () => {
     expect(field('Cost price (AMD)')).toHaveValue('999999999999.99');
     expect(screen.getByRole('combobox', { name: 'Category' })).toHaveValue('Electronics');
 
-    await user.click(button('Clear Supplier (optional)'));
+    await user.click(button('Clear Supplier'));
     await user.clear(field('Name (Ru)'));
     await user.clear(field('Selling price (AMD)'));
     await user.type(field('Selling price (AMD)'), '10');

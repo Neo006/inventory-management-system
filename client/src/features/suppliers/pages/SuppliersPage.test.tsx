@@ -167,6 +167,17 @@ describe('details', () => {
 });
 
 describe('create and edit', () => {
+  it('marks only the name as required, and adds nothing to the other labels', async () => {
+    const { user } = open();
+    await user.click(await findButton('New supplier'));
+
+    const field = (name: string) => screen.getByRole('textbox', { name });
+    expect(field('Name')).toHaveAttribute('aria-required', 'true');
+    for (const name of ['Contact person', 'Email', 'Phone', 'Address', 'Description']) {
+      expect(field(name)).not.toHaveAttribute('aria-required');
+    }
+  });
+
   it('validates before sending', async () => {
     const { user, server } = open();
     await user.click(await findButton('New supplier'));
