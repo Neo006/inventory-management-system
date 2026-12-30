@@ -6,6 +6,7 @@ import { Pagination } from '../../../components/shared/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '../../../components/shared/states';
 import { useToast } from '../../../components/shared/toast/toastContext';
 import { Button } from '../../../components/ui/Button';
+import { useStatusListParams } from '../../../hooks/useStatusListParams';
 import { localizedName, useLanguage } from '../../../lib/localized';
 import { useSession } from '../../auth/session/sessionContext';
 import { categoryErrorKey } from '../categoryErrors';
@@ -18,7 +19,6 @@ import {
   useUpdateCategory,
 } from '../hooks/useCategories';
 import type { Category, CategoryStatus } from '../types';
-import { useCategoryListParams } from './useCategoryListParams';
 
 type Dialog =
   { type: 'create' } | { type: 'edit' | 'deactivate' | 'delete'; category: Category };
@@ -28,7 +28,7 @@ export function CategoriesPage(): ReactElement {
   const language = useLanguage();
   const toast = useToast();
   const session = useSession();
-  const { params, setSearch, setStatus, setPage } = useCategoryListParams();
+  const { params, setSearch, setStatus, setPage } = useStatusListParams();
   const list = useCategoryList(params);
   const statusChange = useUpdateCategory();
   const removal = useDeleteCategory();

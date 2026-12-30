@@ -1,26 +1,32 @@
 import { useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { MAX_SEARCH_LENGTH } from '../../../hooks/useSearchDraft';
-import type { CategoryListParams } from '../types';
+import { MAX_SEARCH_LENGTH } from './useSearchDraft';
 
 // The server's limit.
 const MAX_PAGE = 1_000_000;
 
+export interface StatusListParams {
+  page: number;
+  /** Empty for no search. */
+  search: string;
+  status: 'ACTIVE' | 'INACTIVE' | undefined;
+}
+
 interface ListParamsApi {
-  params: CategoryListParams;
+  params: StatusListParams;
   setSearch: (search: string) => void;
   setStatus: (status: string) => void;
   setPage: (page: number, options?: { replace: boolean }) => void;
 }
 
 /** The search, filter and page live in the URL. Anything invalid there is ignored. */
-export function useCategoryListParams(): ListParamsApi {
+export function useStatusListParams(): ListParamsApi {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const page = Number(searchParams.get('page'));
   const status = searchParams.get('status');
-  const params: CategoryListParams = {
+  const params: StatusListParams = {
     page: Number.isInteger(page) && page >= 1 && page <= MAX_PAGE ? page : 1,
     search: (searchParams.get('search') ?? '').trim().slice(0, MAX_SEARCH_LENGTH),
     status: status === 'ACTIVE' || status === 'INACTIVE' ? status : undefined,

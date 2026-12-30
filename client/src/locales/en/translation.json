@@ -275,6 +275,82 @@
       "notFound": "The product, category or supplier no longer exists."
     }
   },
+  "suppliers": {
+    "new": "New supplier",
+    "tableCaption": "Supplier list",
+    "search": "Search by name",
+    "statusFilter": "Status",
+    "allStatuses": "All statuses",
+    "empty": "There are no suppliers yet.",
+    "noMatches": "No suppliers match.",
+    "status": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    },
+    "columns": {
+      "name": "Name",
+      "contactPerson": "Contact person",
+      "phone": "Phone",
+      "email": "Email",
+      "products": "Products",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "actions": {
+      "view": "View",
+      "edit": "Edit",
+      "activate": "Activate",
+      "deactivate": "Deactivate",
+      "delete": "Delete",
+      "viewNamed": "View {{name}}",
+      "editNamed": "Edit {{name}}",
+      "activateNamed": "Activate {{name}}",
+      "deactivateNamed": "Deactivate {{name}}",
+      "deleteNamed": "Delete {{name}}"
+    },
+    "details": {
+      "title": "Supplier details",
+      "address": "Address",
+      "description": "Description",
+      "notProvided": "Not provided"
+    },
+    "form": {
+      "createTitle": "New supplier",
+      "editTitle": "Edit supplier",
+      "name": "Name",
+      "contactPerson": "Contact person (optional)",
+      "email": "Email (optional)",
+      "phone": "Phone (optional)",
+      "address": "Address (optional)",
+      "description": "Description (optional)",
+      "create": "Create",
+      "save": "Save"
+    },
+    "confirm": {
+      "deactivateTitle": "Deactivate supplier",
+      "deactivateMessage": "“{{name}}” can no longer be assigned to products or used in Stock In. Products that already use it keep it.",
+      "deleteTitle": "Delete supplier",
+      "deleteMessage": "Delete “{{name}}” permanently? This cannot be undone."
+    },
+    "toast": {
+      "created": "Supplier created.",
+      "updated": "Supplier updated.",
+      "activated": "Supplier activated.",
+      "deactivated": "Supplier deactivated.",
+      "deleted": "Supplier deleted."
+    },
+    "errors": {
+      "nameRequired": "Enter a name.",
+      "nameTooLong": "Use at most 200 characters.",
+      "contactPersonTooLong": "Use at most 150 characters.",
+      "email": "Enter a valid email address.",
+      "emailTooLong": "Use at most 255 characters.",
+      "phoneTooLong": "Use at most 50 characters.",
+      "tooLarge": "The address and description are too long.",
+      "notFound": "This supplier no longer exists.",
+      "inUse": "Products or stock movements still refer to this supplier, possibly deleted products, so it cannot be deleted. You can deactivate it instead."
+    }
+  },
   "movements": {
     "recent": "Recent stock movements",
     "empty": "There are no stock movements yet.",

@@ -4,6 +4,7 @@ import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
 import { ProductDetailsPage } from '../../features/products/pages/ProductDetailsPage';
 import { ProductsPage } from '../../features/products/pages/ProductsPage';
+import { SuppliersPage } from '../../features/suppliers/pages/SuppliersPage';
 import { AuthLayout } from '../layouts/AuthLayout';
 import { MainLayout } from '../layouts/MainLayout';
 import { RequireAnonymous, RequireAuth, RequireRole } from './guards';
@@ -31,7 +32,7 @@ export const routes: RouteObject[] = [
           { path: '/products', element: <ProductsPage /> },
           { path: '/products/:id', element: <ProductDetailsPage /> },
           { path: '/categories', element: <CategoriesPage /> },
-          { path: '/suppliers', element: <PlaceholderPage page="suppliers" /> },
+          { path: '/suppliers', element: <SuppliersPage /> },
           { path: '/stock', element: <PlaceholderPage page="stock" /> },
           { path: '/stock/history', element: <PlaceholderPage page="stockHistory" /> },
           { path: '/stock/in', element: <PlaceholderPage page="stockIn" /> },
