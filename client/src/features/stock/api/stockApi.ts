@@ -1,6 +1,11 @@
 import type { ApiClient } from '../../../lib/api/apiClient';
 import type { Language } from '../../../lib/i18n';
-import type { StockBalanceList, StockListParams } from '../types';
+import type {
+  StockBalanceList,
+  StockInCreate,
+  StockInResult,
+  StockListParams,
+} from '../types';
 
 export const PAGE_SIZE = 20;
 
@@ -15,4 +20,15 @@ export function getStockBalances(
     query: { page, limit: PAGE_SIZE, search: search || undefined, categoryId, lang },
     signal,
   });
+}
+
+/**
+ * Sent once. The server has no protection against duplicates, so the client's replay
+ * after a `401` is turned off.
+ */
+export function postStockIn(
+  api: ApiClient,
+  input: StockInCreate,
+): Promise<StockInResult> {
+  return api.post('/stock/in', input, { onUnauthorized: null });
 }

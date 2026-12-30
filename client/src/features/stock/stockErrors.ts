@@ -18,3 +18,17 @@ export function stockErrorKey(error: unknown): StockErrorKey {
     ? ERRORS[code as keyof typeof ERRORS]
     : 'errors.generic';
 }
+
+/**
+ * Whether a failed write may still have been carried out: no answer arrived, the answer
+ * could not be read, or the server failed. Anything else is a refusal.
+ */
+export function isOutcomeUnknown(error: unknown): boolean {
+  return (
+    !(error instanceof ApiError) ||
+    error.code === 'NETWORK_ERROR' ||
+    error.code === 'TIMEOUT' ||
+    error.code === 'INVALID_RESPONSE' ||
+    error.status >= 500
+  );
+}

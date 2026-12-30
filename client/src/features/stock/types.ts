@@ -23,3 +23,29 @@ export interface StockListParams {
   search: string;
   categoryId: string | undefined;
 }
+
+/** The reasons of a stock receipt (api-specification.md 8.1). */
+export const STOCK_IN_REASONS = [
+  'PURCHASE',
+  'CUSTOMER_RETURN',
+  'INITIAL_STOCK',
+  'MANUAL_ADDITION',
+  'OTHER',
+] as const;
+export type StockInReason = (typeof STOCK_IN_REASONS)[number];
+
+/** The body of POST /stock/in. */
+export interface StockInCreate {
+  productId: string;
+  quantity: number;
+  reason: StockInReason;
+  supplierId?: string;
+  reference?: string;
+  notes?: string;
+}
+
+/** What POST /stock/in returns, as far as it is shown. */
+export interface StockInResult {
+  movement: { id: string; previousStock: number; newStock: number };
+  balance: { productId: string; quantity: number };
+}

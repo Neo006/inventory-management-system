@@ -452,6 +452,47 @@
         "productStatus": "Product status",
         "updatedAt": "Balance updated"
       }
+    },
+    "in": {
+      "form": {
+        "product": "Product",
+        "quantity": "Quantity",
+        "reason": "Reason",
+        "chooseReason": "Choose a reason",
+        "supplier": "Supplier",
+        "reference": "Reference",
+        "notes": "Notes",
+        "initialStockHint": "Initial stock can only be recorded for a product that has no stock movements yet.",
+        "submit": "Record stock in"
+      },
+      "currentStock": "In stock now: {{quantity}}",
+      "received": "Stock received for “{{name}}” ({{sku}}). Quantity: {{previous}} → {{next}}.",
+      "viewProduct": "View product",
+      "toast": {
+        "received": "Stock received."
+      },
+      "unknown": {
+        "title": "The receipt may already have been recorded.",
+        "message": "No clear answer came from the server. Before trying again, look in the recent movements for a stock in of {{quantity}} for “{{name}}” ({{sku}}).",
+        "check": "Check again",
+        "recorded": "It was recorded – clear the form",
+        "notRecorded": "It was not recorded – allow another attempt"
+      },
+      "errors": {
+        "productRequired": "Choose a product.",
+        "quantity": "Enter a whole number from 1 to 2147483647.",
+        "quantityTooLarge": "The resulting stock would exceed the largest allowed quantity.",
+        "reasonRequired": "Choose a reason.",
+        "referenceTooLong": "Use at most 150 characters.",
+        "notesTooLong": "Use at most 2000 characters.",
+        "productGone": "This product no longer exists.",
+        "productInactive": "This product is inactive. Choose another.",
+        "supplierGone": "This supplier no longer exists.",
+        "supplierInactive": "This supplier is inactive. Choose another or clear the field.",
+        "initialStockUsed": "This product already has stock movements. Choose another reason.",
+        "checkFields": "The receipt was not recorded. Check the marked fields.",
+        "refused": "The receipt was not recorded. The product or supplier may have changed, or the reason or quantity is not allowed. Check the entries and try again."
+      }
     }
   },
   "movements": {
