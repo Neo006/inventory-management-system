@@ -16,7 +16,8 @@
     "typecheck": "npm run typecheck --workspace=client && npm run typecheck --workspace=server",
     "lint": "npm run lint --workspace=client",
     "format": "npm run format --workspace=client",
-    "format:check": "npm run format:check --workspace=client"
+    "format:check": "npm run format:check --workspace=client",
+    "dev:all": "concurrently --names client,server --prefix-colors cyan,magenta npm:dev:client npm:dev:server"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
@@ -26,5 +27,8 @@
     "esbuild@0.28.2": true,
     "esbuild@0.25.12": true,
     "bcrypt@6.0.0": true
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }
