@@ -1330,8 +1330,15 @@ Response: `200 OK`
         "productNameHy": "Անլար մկնիկ",
         "productNameRu": "Беспроводная мышь",
         "sku": "WM-001",
+        "category": {
+          "id": "uuid",
+          "name": "Electronics",
+          "nameHy": "Էլեկտրոնիկա",
+          "nameRu": null
+        },
         "quantity": 25,
         "minimumStock": 10,
+        "productStatus": "ACTIVE",
         "updatedAt": "2026-12-01T10:30:00.000Z"
       }
     ],
@@ -1345,7 +1352,9 @@ Response: `200 OK`
 }
 ```
 
-Normal balance listings exclude soft-deleted products, even when `productId` names one. ACTIVE and INACTIVE products are both included, and items do not carry the product status.
+`category` is the product's category, ACTIVE or INACTIVE, with `name`, `nameHy` and `nameRu` (2.5); the product's own names keep the `productName` prefix.
+
+Normal balance listings exclude soft-deleted products, even when `productId` names one. ACTIVE and INACTIVE products are both included, and `productStatus` says which each item is (`ACTIVE` or `INACTIVE`).
 
 Items are sorted by displayed product name ascending, then by product id. Letter case and accents sort according to the database collation. There are no other sort parameters.
 

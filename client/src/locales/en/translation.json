@@ -436,6 +436,24 @@
       "notAllowed": "This change is not allowed. You cannot change your own role or status, and at least one active Admin must remain."
     }
   },
+  "stock": {
+    "balances": {
+      "tableCaption": "Inventory balances",
+      "search": "Search by product name or SKU",
+      "empty": "There are no products yet.",
+      "noMatches": "No products match.",
+      "columns": {
+        "product": "Product",
+        "category": "Category",
+        "sku": "SKU",
+        "quantity": "Quantity",
+        "minimumStock": "Minimum stock",
+        "stockStatus": "Stock status",
+        "productStatus": "Product status",
+        "updatedAt": "Balance updated"
+      }
+    }
+  },
   "movements": {
     "recent": "Recent stock movements",
     "empty": "There are no stock movements yet.",

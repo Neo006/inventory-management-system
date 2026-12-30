@@ -4,7 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { stockStatus } from '../stockStatus';
 import type { Product } from '../types';
 
-export function ProductStatusBadge({ product }: { product: Product }): ReactElement {
+export function ProductStatusBadge({
+  product,
+}: {
+  product: Pick<Product, 'status'>;
+}): ReactElement {
   const { t } = useTranslation();
 
   return (
@@ -14,7 +18,11 @@ export function ProductStatusBadge({ product }: { product: Product }): ReactElem
   );
 }
 
-export function StockStatusBadge({ product }: { product: Product }): ReactElement {
+export function StockStatusBadge({
+  product,
+}: {
+  product: Pick<Product, 'quantity' | 'minimumStock'>;
+}): ReactElement {
   const { t } = useTranslation();
   const status = stockStatus(product);
 

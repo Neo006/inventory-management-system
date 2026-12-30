@@ -39,12 +39,16 @@ export async function findBalancesRepository(
   ];
   const balances = Prisma.sql`
     FROM inventory_balances b JOIN products p ON p.id = b.product_id
+      JOIN categories c ON c.id = p.category_id
     WHERE ${Prisma.join(conditions, ' AND ')}`;
   const [items, counts] = await prisma.$transaction([
     prisma.$queryRaw<StockBalance[]>`
       SELECT b.product_id AS "productId", p.name AS "productName",
         p.name_hy AS "productNameHy", p.name_ru AS "productNameRu", p.sku, b.quantity,
-        p.minimum_stock AS "minimumStock", b.updated_at AS "updatedAt"
+        json_build_object('id', c.id, 'name', c.name, 'nameHy', c.name_hy,
+          'nameRu', c.name_ru) AS category,
+        p.minimum_stock AS "minimumStock", p.status AS "productStatus",
+        b.updated_at AS "updatedAt"
       ${balances}
       ORDER BY ${displayedProductName[lang]}, p.id
       LIMIT ${take} OFFSET ${skip}`,

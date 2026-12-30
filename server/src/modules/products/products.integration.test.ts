@@ -239,8 +239,10 @@ describe.skipIf(!databaseUrl)('multilingual products against PostgreSQL', () => 
         productNameHy: names.nameHy,
         productNameRu: names.nameRu,
         sku: `find-${tag}`,
+        category: { id: categoryId, ...category() },
         quantity: 3,
         minimumStock: 5,
+        productStatus: 'ACTIVE',
         updatedAt: expect.stringMatching(/Z$/),
       });
       const history = await get(`/stock/history?${search}`);

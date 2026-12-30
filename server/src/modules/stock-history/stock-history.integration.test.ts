@@ -284,6 +284,22 @@ describe.skipIf(!databaseUrl)('stock history and balances against PostgreSQL', (
       expect(await names(`categoryId=${categoryId}`)).toEqual(['Apple', 'Banana']);
       expect(await names(`search=banana-${tag}`)).toEqual(['Banana']);
       expect(await names(`productId=${gone}`)).toEqual([]);
+      // Both filters apply, each narrowing the other.
+      expect(await names(`categoryId=${categoryId}&search=banana-${tag}`)).toEqual(['Banana']);
+      expect(await names(`categoryId=${otherCategoryId}&search=banana-${tag}`)).toEqual([]);
+      expect(await names(`categoryId=${randomUUID()}`)).toEqual([]);
+      const listed = (await get(`/balances?categoryId=${categoryId}`)).body.data.items;
+      expect(listed.map((i: { productStatus: string }) => i.productStatus)).toEqual([
+        'INACTIVE',
+        'ACTIVE',
+      ]);
+      // Each product carries its own category.
+      const all = (await get(`/balances?search=${tag}`)).body.data.items;
+      expect(all.map((i: { category: { id: string } }) => i.category.id)).toEqual([
+        categoryId,
+        categoryId,
+        otherCategoryId,
+      ]);
       expect((await get(`/balances?productId=${apple}`)).body.data).toEqual({
         items: [
           {
@@ -292,8 +308,11 @@ describe.skipIf(!databaseUrl)('stock history and balances against PostgreSQL', (
             productNameHy: null,
             productNameRu: null,
             sku: `Apple-${tag}`,
+            // A category without translations has them as null.
+            category: { id: categoryId, name: `History ${tag}`, nameHy: null, nameRu: null },
             quantity: 25,
             minimumStock: 3,
+            productStatus: 'INACTIVE',
             updatedAt: expect.stringMatching(/Z$/),
           },
         ],
