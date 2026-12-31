@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { LANGUAGE_STORAGE_KEY } from '../../../lib/i18n';
 import { createFakeServer, makeUser } from '../../../test/fakeAuthServer';
 import {
   ACME,
@@ -13,6 +14,7 @@ import {
 } from '../../../test/fakeProducts';
 import { renderAt } from '../../../test/renderApp';
 import type { Role } from '../../auth/types';
+import type { StockMovement } from '../../stock-history/types';
 import type { Product } from '../types';
 
 afterEach(() => {
@@ -378,7 +380,11 @@ describe('details', () => {
     createdAt: '2026-12-02T08:05:00.000Z',
   };
 
-  function openDetails(role: Role, product: Product = MOUSE, movements = [MOVEMENT]) {
+  function openDetails(
+    role: Role,
+    product: Product = MOUSE,
+    movements: StockMovement[] = [MOVEMENT],
+  ) {
     const auth = createFakeServer([makeUser('anna', { role })]);
     const server = createFakeProducts([product], auth.fetch, movements);
     vi.stubGlobal('fetch', server.fetch);
@@ -412,8 +418,8 @@ describe('details', () => {
     expect(screen.getByText('999,999,999,999.99 AMD')).toBeInTheDocument();
     expect(screen.getByText('In stock')).toBeInTheDocument();
     const movement = await screen.findByRole('row', { name: /Purchase/ });
-    expect(movement).toHaveTextContent('Stock in');
-    expect(movement).toHaveTextContent('0 → 20');
+    expect(movement).toHaveTextContent('Stock in +20');
+    expect(movement).not.toHaveTextContent('→');
     expect(movement).toHaveTextContent('John Smith');
     expect(movement).toHaveTextContent('8:05');
     expect(movement).toHaveTextContent('UTC');
@@ -428,6 +434,63 @@ describe('details', () => {
     expect(await heading('Մկնիկ')).toBeInTheDocument();
     expect(screen.getByText('Էլեկտրոնիկա')).toBeInTheDocument();
   });
+
+  it.each([
+    [
+      'en',
+      ['Date', 'Movement', 'Quantity', 'Reason', 'User'],
+      ['Stock in +5', 'Stock out −2', 'Stock out (correction) −5'],
+    ],
+    [
+      'hy',
+      ['Ամսաթիվ', 'Շարժ', 'Քանակ', 'Պատճառ', 'Օգտատեր'],
+      ['Մուտք +5', 'Ելք −2', 'Ելք (ուղղում) −5'],
+    ],
+    [
+      'ru',
+      ['Дата', 'Движение', 'Количество', 'Причина', 'Пользователь'],
+      ['Приход +5', 'Расход −2', 'Расход (корректировка) −5'],
+    ],
+  ])(
+    'shows each movement as a signed change and the balance it left, in %s',
+    async (language, headers, changes) => {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      openDetails('EMPLOYEE', MOUSE, [
+        { ...MOVEMENT, id: uuid(), quantity: 5, previousStock: 10, newStock: 15 },
+        {
+          ...MOVEMENT,
+          id: uuid(),
+          type: 'OUT',
+          quantity: 2,
+          previousStock: 15,
+          newStock: 13,
+          reason: 'DAMAGED',
+        },
+        {
+          ...MOVEMENT,
+          id: uuid(),
+          type: 'OUT',
+          quantity: 5,
+          previousStock: 13,
+          newStock: 8,
+          reason: 'OTHER',
+          correctsMovementId: uuid(),
+        },
+      ]);
+
+      const table = await screen.findByRole('table');
+      const texts = (cells: HTMLElement[]) => cells.map((cell) => cell.textContent);
+      expect(texts(within(table).getAllByRole('columnheader'))).toEqual(headers);
+      const rows = within(table).getAllByRole('row').slice(1);
+      expect(
+        rows.map((row) => texts(within(row).getAllByRole('cell')).slice(1, 3)),
+      ).toEqual([
+        [changes[0], '15'],
+        [changes[1], '13'],
+        [changes[2], '8'],
+      ]);
+    },
+  );
 
   it('shows the product even if the movements cannot be loaded', async () => {
     const { server, user } = openDetails('ADMIN', MOUSE, []);

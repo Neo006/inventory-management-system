@@ -550,7 +550,9 @@ describe('a receipt with an unknown outcome', () => {
     await view.submit();
 
     const table = await screen.findByRole('table', { name: 'Recent stock movements' });
-    expect(within(table).getByRole('row', { name: /6 → 10/ })).toBeInTheDocument();
+    expect(
+      within(table).getByRole('row', { name: /Stock in \+4 10 Purchase/ }),
+    ).toBeInTheDocument();
     expect(view.reads).toContain('/stock/history?productId=mouse&limit=10');
     expect(await screen.findByText('In stock now: 15')).toBeInTheDocument();
   });
@@ -562,7 +564,9 @@ describe('a receipt with an unknown outcome', () => {
 
     await view.user.click(button('Check again'));
 
-    expect(await screen.findByRole('row', { name: /10 → 15/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('row', { name: /Stock in \+4 15 Purchase/ }),
+    ).toBeInTheDocument();
   });
 
   it('allows nothing until the movements could be read', async () => {

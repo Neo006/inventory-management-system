@@ -535,10 +535,9 @@
     "failed": "The stock movements could not be loaded.",
     "columns": {
       "date": "Date",
-      "type": "Type",
-      "reason": "Reason",
+      "movement": "Movement",
       "quantity": "Quantity",
-      "stock": "Stock",
+      "reason": "Reason",
       "user": "User"
     },
     "type": {
