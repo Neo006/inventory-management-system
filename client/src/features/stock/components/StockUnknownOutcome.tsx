@@ -3,30 +3,32 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '../../../components/ui/Button';
-import { localizedName, useLanguage } from '../../../lib/localized';
 import { RecentMovements } from '../../stock-history/components/RecentMovements';
 import { useRecentMovements } from '../../stock-history/hooks/useRecentMovements';
-import type { StockInValues } from '../stockInSchema';
 
-interface StockInUnknownOutcomeProps {
-  attempt: StockInValues;
+interface StockUnknownOutcomeProps {
+  productId: string;
+  /** Translated, and specific to the operation. */
+  title: string;
+  message: string;
   onNotRecorded: () => void;
   onRecorded: () => void;
 }
 
 /**
- * For a receipt whose answer never arrived. The user looks at the product's movements and
- * says what happened; until then the form cannot be sent again.
+ * For a stock operation whose answer never arrived. The user looks at the product's
+ * movements and says what happened; until then the form cannot be sent again.
  */
-export function StockInUnknownOutcome({
-  attempt,
+export function StockUnknownOutcome({
+  productId,
+  title,
+  message,
   onNotRecorded,
   onRecorded,
-}: StockInUnknownOutcomeProps): ReactElement {
+}: StockUnknownOutcomeProps): ReactElement {
   const { t } = useTranslation();
-  const language = useLanguage();
   const queryClient = useQueryClient();
-  const movements = useRecentMovements(attempt.product.id);
+  const movements = useRecentMovements(productId);
   const panel = useRef<HTMLDivElement>(null);
   // Only movements that were just read can settle the question.
   const checked = movements.isSuccess && !movements.isFetching;
@@ -37,33 +39,27 @@ export function StockInUnknownOutcome({
     <div ref={panel} tabIndex={-1} className="notice notice--warning">
       <div role="alert">
         <p>
-          <strong>{t('stock.in.unknown.title')}</strong>
+          <strong>{title}</strong>
         </p>
-        <p>
-          {t('stock.in.unknown.message', {
-            name: localizedName(attempt.product, language),
-            sku: attempt.product.sku,
-            quantity: attempt.quantity,
-          })}
-        </p>
+        <p>{message}</p>
       </div>
       <Button
         loading={movements.isFetching}
         onClick={() =>
           void queryClient.invalidateQueries({
-            queryKey: ['stockHistory', 'recent', attempt.product.id],
+            queryKey: ['stockHistory', 'recent', productId],
           })
         }
       >
-        {t('stock.in.unknown.check')}
+        {t('stock.unknown.check')}
       </Button>
-      <RecentMovements productId={attempt.product.id} />
+      <RecentMovements productId={productId} />
       <div className="row-actions">
         <Button disabled={!checked} onClick={onRecorded}>
-          {t('stock.in.unknown.recorded')}
+          {t('stock.unknown.recorded')}
         </Button>
         <Button disabled={!checked} onClick={onNotRecorded}>
-          {t('stock.in.unknown.notRecorded')}
+          {t('stock.unknown.notRecorded')}
         </Button>
       </div>
     </div>

@@ -17,19 +17,15 @@ import { localizedName, useLanguage } from '../../../lib/localized';
 import { useSessionManager } from '../../auth/session/sessionContext';
 import { getProduct, getSupplier } from '../../products/api/productsApi';
 import { ReferenceSelect } from '../../products/components/ReferenceSelect';
-import { useProduct } from '../../products/hooks/useProducts';
 import type { Product } from '../../products/types';
 import { useStockIn } from '../hooks/useStockIn';
 import { isOutcomeUnknown, stockErrorKey, type StockErrorKey } from '../stockErrors';
-import {
-  MAX_QUANTITY,
-  stockInSchema,
-  type StockInInput,
-  type StockInValues,
-} from '../stockInSchema';
+import { MAX_QUANTITY } from '../stockFields';
+import { stockInSchema, type StockInInput, type StockInValues } from '../stockInSchema';
 import { STOCK_IN_REASONS, type StockInCreate } from '../types';
+import { CurrentStock } from './CurrentStock';
 import { ProductSelect } from './ProductSelect';
-import { StockInUnknownOutcome } from './StockInUnknownOutcome';
+import { StockUnknownOutcome } from './StockUnknownOutcome';
 
 const EMPTY: StockInInput = {
   product: null,
@@ -129,18 +125,6 @@ function SupplierField({
       error={error}
     />
   );
-}
-
-/** The balance as it is now, not as it was when the product was picked. */
-function CurrentStock({ id }: { id: string }): ReactElement | null {
-  const { t } = useTranslation();
-  const { data, isError } = useProduct(id);
-
-  return data && !isError ? (
-    <p className="field__hint">
-      {t('stock.in.currentStock', { quantity: data.quantity })}
-    </p>
-  ) : null;
 }
 
 export function StockInForm(): ReactElement {
@@ -336,8 +320,14 @@ export function StockInForm(): ReactElement {
         </Button>
       </form>
       {unknown && (
-        <StockInUnknownOutcome
-          attempt={unknown}
+        <StockUnknownOutcome
+          productId={unknown.product.id}
+          title={t('stock.in.unknown.title')}
+          message={t('stock.in.unknown.message', {
+            name: localizedName(unknown.product, language),
+            sku: unknown.product.sku,
+            quantity: unknown.quantity,
+          })}
           onNotRecorded={() => setUnknown(null)}
           onRecorded={() => {
             setUnknown(null);

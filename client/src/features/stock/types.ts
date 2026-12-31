@@ -49,3 +49,25 @@ export interface StockInResult {
   movement: { id: string; previousStock: number; newStock: number };
   balance: { productId: string; quantity: number };
 }
+
+/** The reasons of a stock issue (api-specification.md 8.2). */
+export const STOCK_OUT_REASONS = [
+  'DAMAGED',
+  'EXPIRED',
+  'LOST',
+  'INTERNAL_USE',
+  'OTHER',
+] as const;
+export type StockOutReason = (typeof STOCK_OUT_REASONS)[number];
+
+/** The body of POST /stock/out. */
+export interface StockOutCreate {
+  productId: string;
+  quantity: number;
+  reason: StockOutReason;
+  reference?: string;
+  notes?: string;
+}
+
+/** What POST /stock/out returns, as far as it is shown. */
+export type StockOutResult = StockInResult;

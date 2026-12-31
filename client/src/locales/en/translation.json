@@ -453,6 +453,12 @@
         "updatedAt": "Balance updated"
       }
     },
+    "currentStock": "In stock now: {{quantity}}",
+    "unknown": {
+      "check": "Check again",
+      "recorded": "It was recorded – clear the form",
+      "notRecorded": "It was not recorded – allow another attempt"
+    },
     "in": {
       "form": {
         "product": "Product",
@@ -465,7 +471,6 @@
         "initialStockHint": "Initial stock can only be recorded for a product that has no stock movements yet.",
         "submit": "Record stock in"
       },
-      "currentStock": "In stock now: {{quantity}}",
       "received": "Stock received for “{{name}}” ({{sku}}). Quantity: {{previous}} → {{next}}.",
       "viewProduct": "View product",
       "toast": {
@@ -473,10 +478,7 @@
       },
       "unknown": {
         "title": "The receipt may already have been recorded.",
-        "message": "No clear answer came from the server. Before trying again, look in the recent movements for a stock in of {{quantity}} for “{{name}}” ({{sku}}).",
-        "check": "Check again",
-        "recorded": "It was recorded – clear the form",
-        "notRecorded": "It was not recorded – allow another attempt"
+        "message": "No clear answer came from the server. Before trying again, look in the recent movements for a stock in of {{quantity}} for “{{name}}” ({{sku}})."
       },
       "errors": {
         "productRequired": "Choose a product.",
@@ -492,6 +494,38 @@
         "initialStockUsed": "This product already has stock movements. Choose another reason.",
         "checkFields": "The receipt was not recorded. Check the marked fields.",
         "refused": "The receipt was not recorded. The product or supplier may have changed, or the reason or quantity is not allowed. Check the entries and try again."
+      }
+    },
+    "out": {
+      "form": {
+        "product": "Product",
+        "quantity": "Quantity",
+        "reason": "Reason",
+        "chooseReason": "Choose a reason",
+        "reference": "Reference",
+        "notes": "Notes",
+        "submit": "Record stock out"
+      },
+      "issued": "Stock removed for “{{name}}” ({{sku}}). Quantity: {{previous}} → {{next}}.",
+      "viewProduct": "View product",
+      "toast": {
+        "issued": "Stock removed."
+      },
+      "unknown": {
+        "title": "The stock out may already have been recorded.",
+        "message": "No clear answer came from the server. Before trying again, look in the recent movements for a stock out of {{quantity}} for “{{name}}” ({{sku}})."
+      },
+      "errors": {
+        "productRequired": "Choose a product.",
+        "quantity": "Enter a whole number from 1 to 2147483647.",
+        "reasonRequired": "Choose a reason.",
+        "referenceTooLong": "Use at most 150 characters.",
+        "notesTooLong": "Use at most 2000 characters.",
+        "productGone": "This product no longer exists.",
+        "productInactive": "This product is inactive. Choose another.",
+        "insufficientStock": "Not enough stock. Check the quantity in stock.",
+        "checkFields": "The stock out was not recorded. Check the marked fields.",
+        "refused": "The stock out was not recorded. The product or its stock may have changed. Check the entries and try again."
       }
     }
   },

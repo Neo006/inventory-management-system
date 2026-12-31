@@ -5,6 +5,8 @@ import type {
   StockInCreate,
   StockInResult,
   StockListParams,
+  StockOutCreate,
+  StockOutResult,
 } from '../types';
 
 export const PAGE_SIZE = 20;
@@ -31,4 +33,12 @@ export function postStockIn(
   input: StockInCreate,
 ): Promise<StockInResult> {
   return api.post('/stock/in', input, { onUnauthorized: null });
+}
+
+/** Sent once, for the same reason as a receipt. */
+export function postStockOut(
+  api: ApiClient,
+  input: StockOutCreate,
+): Promise<StockOutResult> {
+  return api.post('/stock/out', input, { onUnauthorized: null });
 }

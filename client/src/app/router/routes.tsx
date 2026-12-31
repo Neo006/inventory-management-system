@@ -5,6 +5,7 @@ import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
 import { ProductDetailsPage } from '../../features/products/pages/ProductDetailsPage';
 import { ProductsPage } from '../../features/products/pages/ProductsPage';
 import { StockInPage } from '../../features/stock/pages/StockInPage';
+import { StockOutPage } from '../../features/stock/pages/StockOutPage';
 import { StockPage } from '../../features/stock/pages/StockPage';
 import { SuppliersPage } from '../../features/suppliers/pages/SuppliersPage';
 import { UsersPage } from '../../features/users/pages/UsersPage';
@@ -39,7 +40,7 @@ export const routes: RouteObject[] = [
           { path: '/stock', element: <StockPage /> },
           { path: '/stock/history', element: <PlaceholderPage page="stockHistory" /> },
           { path: '/stock/in', element: <StockInPage /> },
-          { path: '/stock/out', element: <PlaceholderPage page="stockOut" /> },
+          { path: '/stock/out', element: <StockOutPage /> },
           {
             element: <RequireRole roles={['ADMIN']} />,
             children: [{ path: '/users', element: <UsersPage /> }],
