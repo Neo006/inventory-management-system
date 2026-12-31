@@ -24,6 +24,10 @@ export function getUsers(
   });
 }
 
+export function getUser(api: ApiClient, id: string, signal: AbortSignal): Promise<User> {
+  return api.get(userPath(id), { signal });
+}
+
 /** The response has no `createdAt`. */
 export function createUser(api: ApiClient, input: UserCreate): Promise<unknown> {
   return api.post('/users', input);

@@ -423,6 +423,10 @@ describe('details', () => {
     expect(movement).toHaveTextContent('John Smith');
     expect(movement).toHaveTextContent('8:05');
     expect(movement).toHaveTextContent('UTC');
+    expect(screen.getByRole('link', { name: 'View full history' })).toHaveAttribute(
+      'href',
+      `/stock/history?productId=${MOUSE.id}`,
+    );
     expect(server.reads('/stock/history')).toEqual([
       `/stock/history?productId=${MOUSE.id}&limit=10`,
     ]);

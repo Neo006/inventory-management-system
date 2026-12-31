@@ -6,13 +6,13 @@ import { Table, type TableColumn } from '../../../components/ui/Table';
 import { formatDateTime } from '../../../lib/dates';
 import { useLanguage } from '../../../lib/localized';
 import { useRecentMovements } from '../hooks/useRecentMovements';
+import { useMovementLabel } from '../movementLabel';
 import type { StockMovement } from '../types';
-
-const SIGN: Record<StockMovement['type'], string> = { IN: '+', OUT: '−' };
 
 export function RecentMovements({ productId }: { productId: string }): ReactElement {
   const { t } = useTranslation();
   const language = useLanguage();
+  const movementLabel = useMovementLabel();
   const headingId = useId();
   const query = useRecentMovements(productId);
 
@@ -22,20 +22,7 @@ export function RecentMovements({ productId }: { productId: string }): ReactElem
       header: t('movements.columns.date'),
       cell: (row) => formatDateTime(row.createdAt, language),
     },
-    {
-      key: 'movement',
-      header: t('movements.columns.movement'),
-      // One key for each type, as translated fragments are not joined (architecture.md
-      // 5.6). The signed change that follows is a number, not a fragment.
-      cell: (row) => {
-        const type = t(
-          row.correctsMovementId === null
-            ? `movements.type.${row.type}`
-            : `movements.correctionType.${row.type}`,
-        );
-        return `${type} ${SIGN[row.type]}${row.quantity}`;
-      },
-    },
+    { key: 'movement', header: t('movements.columns.movement'), cell: movementLabel },
     {
       // The balance that the movement left, not the amount moved.
       key: 'quantity',

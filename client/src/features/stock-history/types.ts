@@ -14,7 +14,7 @@ export type MovementReason =
   | 'INTERNAL_USE'
   | 'OTHER';
 
-/** The part of a history item (api-specification.md 9.1) that is shown so far. */
+/** What the recent movements of a product show of a history item. */
 export interface StockMovement {
   id: string;
   user: { id: string; firstName: string; lastName: string };
@@ -28,3 +28,37 @@ export interface StockMovement {
 }
 
 export type StockMovementList = Page<StockMovement>;
+
+/** A whole history item (api-specification.md 9.1). */
+export interface StockHistoryItem extends StockMovement {
+  product: {
+    id: string;
+    name: string;
+    nameHy: string | null;
+    nameRu: string | null;
+    sku: string;
+  };
+  supplier: { id: string; name: string } | null;
+  reference: string | null;
+  notes: string | null;
+}
+
+export type StockHistoryList = Page<StockHistoryItem>;
+
+/** One movement (api-specification.md 9.2). */
+export interface StockMovementDetails extends StockHistoryItem {
+  correctedByMovementId: string | null;
+}
+
+export interface StockHistoryParams {
+  page: number;
+  /** Empty for no search. */
+  search: string;
+  type: MovementType | undefined;
+  reason: MovementReason | undefined;
+  /** `YYYY-MM-DD`, a UTC day. */
+  from: string | undefined;
+  to: string | undefined;
+  userId: string | undefined;
+  productId: string | undefined;
+}

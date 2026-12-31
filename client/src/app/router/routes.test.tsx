@@ -132,13 +132,13 @@ describe('signed out', () => {
   );
 
   it('returns to the requested page after login', async () => {
-    const { router } = renderAt('/stock/history?page=2');
+    const { router } = renderAt('/stock/history?type=IN');
     await heading('Sign in');
 
     await signIn();
 
     expect(await heading('Stock history')).toBeInTheDocument();
-    expect(router.state.location.search).toBe('?page=2');
+    expect(router.state.location.search).toBe('?type=IN');
   });
 
   it.each(['/unknown', '/stock/unknown'])('shows not found for %s', async (path) => {

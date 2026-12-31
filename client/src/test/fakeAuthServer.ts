@@ -175,6 +175,7 @@ export function createFakeServer(users: SessionUser[] = [makeUser('anna')]) {
             '/categories',
             '/products',
             '/stock/balances',
+            '/stock/history',
             '/suppliers',
             '/users',
           ];

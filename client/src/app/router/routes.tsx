@@ -4,6 +4,7 @@ import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { CategoriesPage } from '../../features/categories/pages/CategoriesPage';
 import { ProductDetailsPage } from '../../features/products/pages/ProductDetailsPage';
 import { ProductsPage } from '../../features/products/pages/ProductsPage';
+import { StockHistoryPage } from '../../features/stock-history/pages/StockHistoryPage';
 import { StockInPage } from '../../features/stock/pages/StockInPage';
 import { StockOutPage } from '../../features/stock/pages/StockOutPage';
 import { StockPage } from '../../features/stock/pages/StockPage';
@@ -38,7 +39,7 @@ export const routes: RouteObject[] = [
           { path: '/categories', element: <CategoriesPage /> },
           { path: '/suppliers', element: <SuppliersPage /> },
           { path: '/stock', element: <StockPage /> },
-          { path: '/stock/history', element: <PlaceholderPage page="stockHistory" /> },
+          { path: '/stock/history', element: <StockHistoryPage /> },
           { path: '/stock/in', element: <StockInPage /> },
           { path: '/stock/out', element: <StockOutPage /> },
           {

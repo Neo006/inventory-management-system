@@ -227,7 +227,8 @@
       "absent": "This product does not exist or has been deleted.",
       "minimumStock": "Minimum stock",
       "createdAt": "Created",
-      "updatedAt": "Updated"
+      "updatedAt": "Updated",
+      "fullHistory": "View full history"
     },
     "form": {
       "createTitle": "New product",
@@ -558,6 +559,44 @@
     "correctionType": {
       "IN": "Stock in (correction)",
       "OUT": "Stock out (correction)"
+    }
+  },
+  "stockHistory": {
+    "tableCaption": "Stock movements",
+    "noMatches": "No movements match.",
+    "detailsButton": "Details",
+    "openDetails": "Details of the movement of “{{name}}”, {{date}}",
+    "filters": {
+      "search": "Search by product name or SKU",
+      "type": "Type",
+      "allTypes": "All types",
+      "reason": "Reason",
+      "allReasons": "All reasons",
+      "from": "From date (UTC)",
+      "to": "To date (UTC)",
+      "invalidRange": "Must not be before the first date.",
+      "user": "User",
+      "unknownUser": "Unknown user",
+      "product": "Showing the history of “{{name}}” ({{sku}}).",
+      "oneProduct": "Showing the history of one product.",
+      "allProducts": "Show all products"
+    },
+    "columns": {
+      "product": "Product",
+      "actions": "Actions"
+    },
+    "details": {
+      "title": "Movement details",
+      "sku": "SKU",
+      "previousStock": "Previous stock",
+      "newStock": "Resulting stock",
+      "supplier": "Supplier",
+      "reference": "Reference",
+      "notes": "Notes",
+      "none": "Not provided",
+      "viewCorrected": "View the corrected movement",
+      "viewCorrection": "View the correction",
+      "notFound": "This movement was not found."
     }
   }
 }

@@ -98,6 +98,11 @@ export function ProductDetailsPage(): ReactElement {
             <>
               <ProductFacts product={product} />
               <RecentMovements productId={product.id} />
+              <p>
+                <Link to={`/stock/history?productId=${encodeURIComponent(product.id)}`}>
+                  {t('products.details.fullHistory')}
+                </Link>
+              </p>
             </>
           )}
         </>
