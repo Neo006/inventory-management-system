@@ -597,6 +597,42 @@
       "viewCorrected": "View the corrected movement",
       "viewCorrection": "View the correction",
       "notFound": "This movement was not found."
+    },
+    "correction": {
+      "open": "Correct movement",
+      "title": "Correct movement",
+      "explanation": "This records a new movement that reverses the full quantity. The original stays in the history. If the right quantity was different, record it separately afterwards.",
+      "original": "Original movement",
+      "reversal": "Correction",
+      "currentStock": "Current stock",
+      "resultingStock": "Stock after correction",
+      "reason": "Reason",
+      "chooseReason": "Choose a reason",
+      "notes": "Notes",
+      "submit": "Record correction",
+      "done": "Correction recorded. Quantity: {{previous}} → {{next}}.",
+      "alreadyCorrected": "This movement already has a correction.",
+      "inactiveProduct": "This product is inactive. Reactivate it before correcting its movements.",
+      "deletedProduct": "This product has been deleted, so its movements cannot be corrected.",
+      "errors": {
+        "reasonRequired": "Choose a reason.",
+        "notesTooLong": "Use at most 2000 characters.",
+        "insufficientStock": "The correction was not recorded. There is not enough stock to reverse this movement.",
+        "tooLarge": "The correction was not recorded. The resulting stock would exceed the largest allowed quantity.",
+        "productInactive": "The correction was not recorded. This product is inactive. Reactivate it before correcting its movements.",
+        "productGone": "The correction was not recorded. This product has been deleted, so its movements cannot be corrected.",
+        "checkFields": "The correction was not recorded. Check the marked fields.",
+        "refused": "The correction was not recorded. The product or its stock may have changed. Try again."
+      },
+      "warnings": {
+        "insufficientStock": "There may not be enough stock to reverse this movement.",
+        "tooLarge": "The resulting stock may exceed the largest allowed quantity."
+      },
+      "unknown": {
+        "absent": "No answer arrived, and no correction is recorded so far. You can send it again: a movement cannot be corrected twice.",
+        "unchecked": "It is not known whether the correction was recorded. Check before sending it again."
+      },
+      "recorded": "The correction is recorded for this movement."
     }
   }
 }

@@ -50,6 +50,17 @@ export interface StockMovementDetails extends StockHistoryItem {
   correctedByMovementId: string | null;
 }
 
+/** The body of POST /stock/history/:id/correction. */
+export interface CorrectionCreate {
+  reason: MovementReason;
+  notes?: string;
+}
+
+/** What it returns, as far as it is shown. */
+export interface CorrectionResult {
+  movement: { id: string; previousStock: number; newStock: number };
+}
+
 export interface StockHistoryParams {
   page: number;
   /** Empty for no search. */

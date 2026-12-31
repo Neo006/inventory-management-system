@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 
@@ -8,10 +8,13 @@ import { Modal } from '../../../components/ui/Modal';
 import { ApiError } from '../../../lib/api/apiError';
 import { formatDateTime } from '../../../lib/dates';
 import { localizedName, useLanguage } from '../../../lib/localized';
+import { useSession } from '../../auth/session/sessionContext';
 import { stockErrorKey } from '../../stock/stockErrors';
 import { useStockMovement } from '../hooks/useStockHistory';
 import { useMovementLabel } from '../movementLabel';
 import type { StockMovementDetails } from '../types';
+import { CorrectionAction } from './CorrectionAction';
+import { CorrectionModal } from './CorrectionModal';
 
 function MovementFacts({ movement }: { movement: StockMovementDetails }): ReactElement {
   const { t } = useTranslation();
@@ -58,7 +61,7 @@ interface MovementDetailsModalProps {
   onClose: () => void;
 }
 
-/** Read-only, for every role. */
+/** For every role. Only an Admin is offered a correction. */
 export function MovementDetailsModal({
   id,
   onOpen,
@@ -68,6 +71,20 @@ export function MovementDetailsModal({
   const query = useStockMovement(id);
   const body = useRef<HTMLDivElement>(null);
   const shown = useRef(id);
+  const session = useSession();
+  const isAdmin = session.status === 'authenticated' && session.user.role === 'ADMIN';
+  const [correcting, setCorrecting] = useState(false);
+  const unanswered = useRef(new Set<string>());
+  const formOpen = correcting && isAdmin;
+  const wasOpen = useRef(formOpen);
+
+  // The button that opened the form may be gone with the role, and the focus with it.
+  useEffect(() => {
+    if (wasOpen.current && !formOpen && !body.current?.contains(document.activeElement)) {
+      body.current?.focus();
+    }
+    wasOpen.current = formOpen;
+  }, [formOpen]);
 
   // The button that led to another movement is gone, and the focus with it.
   useEffect(() => {
@@ -104,6 +121,14 @@ export function MovementDetailsModal({
                 {t('stockHistory.details.viewCorrection')}
               </Button>
             )}
+            {isAdmin && !query.isError && !movement.correctedByMovementId && (
+              <CorrectionAction
+                key={movement.id}
+                productId={movement.product.id}
+                busy={query.isFetching}
+                onStart={() => setCorrecting(true)}
+              />
+            )}
           </>
         )}
       </>
@@ -115,6 +140,18 @@ export function MovementDetailsModal({
       <div ref={body} tabIndex={-1}>
         {content()}
       </div>
+      {/* Stays open whatever a later read says, to report the outcome. */}
+      {formOpen && query.data && (
+        <CorrectionModal
+          movement={query.data}
+          unanswered={unanswered}
+          onCorrected={(correctionId) => {
+            setCorrecting(false);
+            onOpen(correctionId);
+          }}
+          onClose={() => setCorrecting(false)}
+        />
+      )}
     </Modal>
   );
 }

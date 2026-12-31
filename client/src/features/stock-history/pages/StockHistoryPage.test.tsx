@@ -423,13 +423,15 @@ describe('movement details', () => {
     );
   });
 
-  it('leads to the correction and back, without offering to make one', async () => {
+  it('leads to the correction and back', async () => {
     const view = await openDetails({ role: 'ADMIN' });
 
     await view.user.click(
       await within(view.dialog).findByRole('button', { name: 'View the correction' }),
     );
     await within(view.dialog).findByText('Stock out (correction) −5');
+    // The fake server knows no product, as after a deletion.
+    expect(await within(view.dialog).findByText(/has been deleted/)).toBeInTheDocument();
     expect(fact(view.dialog, 'Supplier')).toBe('Not provided');
     expect(view.dialog).toContainElement(document.activeElement as HTMLElement);
 

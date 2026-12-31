@@ -4,13 +4,13 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { SelectField, TextField } from '../../../components/shared/formFields';
+import { FormDialog } from '../../../components/shared/FormDialog';
 import { useToast } from '../../../components/shared/toast/toastContext';
 import { ApiError } from '../../../lib/api/apiError';
 import { useCreateUser } from '../hooks/useUsers';
 import { endsForm, userErrorKey, type UserErrorKey } from '../userErrors';
 import { createUserSchema, ROLES } from '../userSchema';
 import { PasswordFields } from './PasswordFields';
-import { UserDialog } from './UserDialog';
 
 const FIELDS = ['firstName', 'lastName', 'email', 'password', 'role'] as const;
 
@@ -72,7 +72,7 @@ export function CreateUserModal({ onClose }: { onClose: () => void }): ReactElem
   });
 
   return (
-    <UserDialog
+    <FormDialog
       title={t('users.form.createTitle')}
       submitLabel={t('users.form.create')}
       pending={isSubmitting}
@@ -111,6 +111,6 @@ export function CreateUserModal({ onClose }: { onClose: () => void }): ReactElem
         ))}
       </SelectField>
       <PasswordFields control={control} />
-    </UserDialog>
+    </FormDialog>
   );
 }

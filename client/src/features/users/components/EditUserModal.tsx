@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
 import { TextField } from '../../../components/shared/formFields';
+import { FormDialog } from '../../../components/shared/FormDialog';
 import { useToast } from '../../../components/shared/toast/toastContext';
 import { ApiError } from '../../../lib/api/apiError';
 import { useSessionManager } from '../../auth/session/sessionContext';
@@ -11,7 +12,6 @@ import { useUpdateUser } from '../hooks/useUsers';
 import type { User, UserDetailsChanges } from '../types';
 import { endsForm, userErrorKey, type UserErrorKey } from '../userErrors';
 import { editUserSchema, type EditUserValues } from '../userSchema';
-import { UserDialog } from './UserDialog';
 
 const FIELDS = ['firstName', 'lastName', 'email'] as const;
 
@@ -90,7 +90,7 @@ export function EditUserModal({ user, own, onClose }: EditUserModalProps): React
   });
 
   return (
-    <UserDialog
+    <FormDialog
       title={t('users.form.editTitle')}
       submitLabel={t('users.form.save')}
       pending={isSubmitting}
@@ -121,6 +121,6 @@ export function EditUserModal({ user, own, onClose }: EditUserModalProps): React
         required
         autoComplete="off"
       />
-    </UserDialog>
+    </FormDialog>
   );
 }

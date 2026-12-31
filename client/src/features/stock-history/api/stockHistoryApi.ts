@@ -1,5 +1,7 @@
 import type { ApiClient } from '../../../lib/api/apiClient';
 import type {
+  CorrectionCreate,
+  CorrectionResult,
   StockHistoryList,
   StockHistoryParams,
   StockMovementDetails,
@@ -40,4 +42,18 @@ export function getStockMovement(
   signal: AbortSignal,
 ): Promise<StockMovementDetails> {
   return api.get(`/stock/history/${encodeURIComponent(id)}`, { signal });
+}
+
+/**
+ * Sent once, like the stock operations, without the client's replay after a `401`. A
+ * second request could not correct the movement twice.
+ */
+export function postCorrection(
+  api: ApiClient,
+  movementId: string,
+  input: CorrectionCreate,
+): Promise<CorrectionResult> {
+  return api.post(`/stock/history/${encodeURIComponent(movementId)}/correction`, input, {
+    onUnauthorized: null,
+  });
 }

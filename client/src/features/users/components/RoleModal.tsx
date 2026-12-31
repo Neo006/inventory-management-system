@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { FormDialog } from '../../../components/shared/FormDialog';
 import { useToast } from '../../../components/shared/toast/toastContext';
 import { Select } from '../../../components/ui/controls';
 import { Field } from '../../../components/ui/Field';
@@ -10,7 +11,6 @@ import type { User } from '../types';
 import { endsForm, userErrorKey, type UserErrorKey } from '../userErrors';
 import { fullName } from '../userName';
 import { ROLES } from '../userSchema';
-import { UserDialog } from './UserDialog';
 
 interface RoleModalProps {
   user: User;
@@ -46,7 +46,7 @@ export function RoleModal({ user, onClose }: RoleModalProps): ReactElement {
   };
 
   return (
-    <UserDialog
+    <FormDialog
       title={t('users.roleDialog.title')}
       submitLabel={t('users.form.save')}
       pending={change.isPending}
@@ -73,6 +73,6 @@ export function RoleModal({ user, onClose }: RoleModalProps): ReactElement {
           </Select>
         )}
       </Field>
-    </UserDialog>
+    </FormDialog>
   );
 }

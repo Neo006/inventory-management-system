@@ -3,6 +3,7 @@ import { useState, type ReactElement } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 
+import { FormDialog } from '../../../components/shared/FormDialog';
 import { useToast } from '../../../components/shared/toast/toastContext';
 import { ApiError } from '../../../lib/api/apiError';
 import { useSessionManager } from '../../auth/session/sessionContext';
@@ -12,7 +13,6 @@ import { endsForm, userErrorKey, type UserErrorKey } from '../userErrors';
 import { fullName } from '../userName';
 import { passwordSchema } from '../userSchema';
 import { PasswordFields } from './PasswordFields';
-import { UserDialog } from './UserDialog';
 
 interface ResetPasswordModalProps {
   user: User;
@@ -76,7 +76,7 @@ export function ResetPasswordModal({
   });
 
   return (
-    <UserDialog
+    <FormDialog
       title={t('users.passwordDialog.title')}
       submitLabel={t('users.actions.password')}
       pending={isSubmitting}
@@ -90,6 +90,6 @@ export function ResetPasswordModal({
           : t('users.passwordDialog.message', { name: fullName(user) })}
       </p>
       <PasswordFields control={control} />
-    </UserDialog>
+    </FormDialog>
   );
 }
